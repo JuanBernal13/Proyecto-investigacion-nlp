@@ -12,7 +12,7 @@ import pytest
 from src.segmentation.metrics import place_value_profile, shift_spans, variant_spans
 
 ROOT = Path(__file__).resolve().parents[1]
-ARTIFACT = 'data/processed/tokenization_v2'
+ARTIFACT = 'data/processed/tokenization_v3'
 sys.path.insert(0, str(ROOT / 'scripts'))
 try:
     SPEC = importlib.util.spec_from_file_location('measure_tokenization', ROOT / 'scripts/measure_tokenization.py')

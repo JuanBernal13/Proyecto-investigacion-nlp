@@ -16,7 +16,7 @@ from src.inference import TransformersBackend, execute, exclusive_lock, resolve_
 from src.segmentation import ARMS, approved_spans, changes_segmentation  # noqa: E402
 from src.transformations.core import require  # noqa: E402
 from prepare_pilot_conditions import read_jsonl, sha256, write_json  # noqa: E402
-from prepare_conditions_v2 import verify_conditions  # noqa: E402
+from src.study.protocol import manifest_of, status as protocol_status, verify_conditions  # noqa: E402
 
 SEGMENTATIONS = {'single_digit', 'left_to_right_chunks_of_3'}
 # Solo estos vocabularios tienen bloques de 1 a 3 dígitos para forzar otra segmentación.
@@ -53,6 +53,9 @@ def load_config(root: Path) -> tuple[dict[str, Any], list[dict[str, str]]]:
     require(all(m.get('number_segmentation') in SEGMENTATIONS for m in models)
             and len({m['number_segmentation'] for m in models}) >= 2,
             'Los modelos deben declarar segmentaciones numéricas conocidas y distintas')
+    # Plan §10.1: un modelo puede pasar a bfloat16 si float16 produce salidas degeneradas.
+    require(all(m.get('cuda_dtype', 'float16') in {'float16', 'bfloat16'} for m in models),
+            'cuda_dtype por modelo debe ser float16 o bfloat16')
     resolve_device(config['device'])
     return config, models
 
@@ -77,25 +80,31 @@ def forced_segmentation_tasks(inputs: list[dict[str, Any]], audit: dict[str, dic
 
 
 def prepare_plan(root: Path, config: dict[str, Any], model: dict[str, str] | None = None,
-                 ) -> tuple[list[dict[str, Any]], dict[str, str]]:
-    """Sin modelo: las 200 variantes textuales. Con un modelo de bloques: además los brazos S_*."""
-    directory = root / config['conditions_dir']
+                 directory: Path | None = None) -> tuple[list[dict[str, Any]], dict[str, str]]:
+    """Variantes textuales del directorio de condiciones (por defecto, el del piloto en la configuración).
+
+    Con un modelo de bloques se añaden los brazos S_*. Un conjunto del estudio (schema 3) restringe las
+    condiciones a `run_conditions` y añade los brazos solo si `forced_arms`.
+    """
+    directory = directory or root / config['conditions_dir']
     verify_conditions(root, directory)
+    manifest = manifest_of(directory)
+    run_conditions = set(manifest.get('run_conditions', ['O', 'B', 'N', 'D', 'W']))
     inputs = read_jsonl(directory / 'condition_inputs.jsonl')
     audit = {a['variant_id']: a for a in read_jsonl(directory / 'transformation_audit.jsonl')}
     tasks = [{key: row[key] for key in ('variant_id', 'id', 'dataset', 'condition', 'problem')} |
              {'applicable': audit[row['variant_id']]['applicable'],
               'baseline': audit[row['variant_id']]['baseline'],
               'non_applicable_reason': audit[row['variant_id']]['non_applicable_reason']}
-             for row in inputs]
-    if model is not None and model['number_segmentation'] in FORCEABLE:
+             for row in inputs if row['condition'] in run_conditions]
+    if model is not None and model['number_segmentation'] in FORCEABLE and manifest.get('forced_arms', True):
         tasks += forced_segmentation_tasks(inputs, audit)
     paths = [directory / name for name in ('manifest.json', 'condition_inputs.jsonl', 'transformation_audit.jsonl')]
     paths += [root / name for name in (
         'configs/inference.json', 'configs/environment.json', 'configs/models.json', 'scripts/run_inference.py',
         'requirements.txt', 'requirements.lock.txt',
         'src/inference/__init__.py', 'src/inference/engine.py', 'src/inference/runtime.py',
-        'src/segmentation/__init__.py', 'src/segmentation/core.py')]
+        'src/segmentation/__init__.py', 'src/segmentation/core.py', 'src/study/protocol.py')]
     return tasks, {str(p.relative_to(root)).replace('\\', '/'): sha256(p) for p in paths}
 
 
@@ -139,11 +148,15 @@ def main() -> int:
     parser.add_argument('--limit', type=int, default=1, help='Máximo de tareas nuevas en esta invocación; por defecto 1')
     parser.add_argument('--allow-download', action='store_true', help='Permite descargar pesos de varios GB; por defecto offline')
     parser.add_argument('--report', type=Path, help='Guardar inspección en un archivo NUEVO')
+    parser.add_argument('--conditions-dir', type=Path, help='Conjunto de condiciones (por defecto, el del piloto)')
+    parser.add_argument('--allow-unfrozen', action='store_true',
+                        help='Permite ejecutar un conjunto del estudio sin protocolo congelado (ensayos; no confirmatorio)')
     args = parser.parse_args()
     try:
         require(sys.version_info[:2] == (3, 11), 'Usar el entorno Python 3.11 del proyecto')
         config, models = load_config(ROOT)
-        tasks, hashes = prepare_plan(ROOT, config)
+        directory = ROOT / args.conditions_dir if args.conditions_dir else None
+        tasks, hashes = prepare_plan(ROOT, config, directory=directory)
         environment = environment_info(config['device'])
         if args.check:
             require(not (args.model or args.output_dir or args.resume or args.allow_download),
@@ -151,7 +164,7 @@ def main() -> int:
             result = {'status': 'checked', 'environment': environment,
                       'variants': len(tasks), 'applicable': sum(t['applicable'] for t in tasks),
                       'models': [cached_model(m) | {'tasks': len(plan), 'applicable': sum(t['applicable'] for t in plan)}
-                                 for m in models for plan in [prepare_plan(ROOT, config, m)[0]]],
+                                 for m in models for plan in [prepare_plan(ROOT, config, m, directory)[0]]],
                       'input_hashes': hashes,
                       'study_model_generations': 0, 'study_models_validated': False,
                       'protocol_frozen': False, 'experiment_ready': False}
@@ -162,8 +175,16 @@ def main() -> int:
                     '--execute requiere --model y --output-dir; no acepta --report')
             require(args.limit > 0, '--limit debe ser positivo')
             model = next(m for m in models if m['id'] == args.model)
-            tasks, hashes = prepare_plan(ROOT, config, model)
-            identity = {'model': model, 'config': config, 'input_hashes': hashes, 'environment': environment}
+            tasks, hashes = prepare_plan(ROOT, config, model, directory)
+            confirmatory = None
+            if directory is not None and manifest_of(directory)['schema_version'] == 3:
+                lock = protocol_status(ROOT)
+                confirmatory = lock['frozen'] and not manifest_of(directory)['drafts_used']
+                require(confirmatory or args.allow_unfrozen,
+                        f"Conjunto del estudio sin protocolo congelado ({lock['reason'] or 'borradores'}); "
+                        'congelar (scripts/freeze_protocol.py) o usar --allow-unfrozen para ensayos')
+            identity = {'model': model, 'config': config, 'input_hashes': hashes, 'environment': environment,
+                        'confirmatory': confirmatory}
             # Bloqueo compartido por todas las ejecuciones de este proyecto: un modelo a la vez.
             with exclusive_lock(ROOT / 'experiments/.inference.lock'):
                 if args.allow_download:

@@ -1,0 +1,373 @@
+{
+  "schema_version": 1,
+  "timestamp_utc": "2026-11-23T09:13:23.529832+00:00",
+  "status": "completed",
+  "model_generations": 0,
+  "protocol_frozen": false,
+  "conditions_dir": null,
+  "input_hashes": {
+    "configs/environment.json": "bf6cf9b695e63e3b47fc9350d8d546a273986b316ca95270865a65b602220d78",
+    "configs/inference.json": "636991a91dd7768c5f8385a382c7fcdc0175666a9708bca46ad8e400c6040d58",
+    "configs/models.json": "2c03e6c9b0b4f4831c5a632c2f0a7f8ba1045b2eca23ab4e89706ef7054119a4",
+    "data/processed/conditions_v2/condition_inputs.jsonl": "9437760f5ac66bcfba15611b79b7dd6b41d2cc4f37fdc71827a7a66f2be3aa2a",
+    "data/processed/conditions_v2/manifest.json": "a0cfaa398c65a9a8f2205580fdf378c55f95311d1cadde635d6e4b5ae4e3f12f",
+    "data/processed/conditions_v2/transformation_audit.jsonl": "caa04cd728e296d24580711465b47a4eb0e8f940f4431af48db52633ea238803",
+    "requirements.lock.txt": "3b25d7a7d567f20d89b7bb815b7abedc332216703df7223d33dd31c1b4cf4e10",
+    "requirements.txt": "c6e255d4bb9942dc3a1d569d472d8a55521395b63374ba497ec1f295dcd071f9",
+    "scripts/measure_tokenization.py": "6787b0ac1775f76126b50fb1de5c8d985b60d3c685dd5595343f62fc1fbb2907",
+    "scripts/run_inference.py": "3b776ec20c0e9ed6de3d979c3fecd0626874279e801c7157a8918c5061488643",
+    "src/inference/__init__.py": "61d1538481d7f838098b1f95ad242d44ecbc98ce4c70af429c0866f86ca102e2",
+    "src/inference/engine.py": "cb2f1d1d7dfcc54dc2c7d94ca6a58235c61d8e77ced12ccb774bc78917340003",
+    "src/inference/runtime.py": "e175651c69bcaf3c92ec3cab3c43ef23ae5b5d4e33345673503f0dd6873ec458",
+    "src/segmentation/__init__.py": "7617329a0ffbda7aaf78b3a9313eb0c89d01ce8f23c6c0e9a7a4028404099adf",
+    "src/segmentation/core.py": "a6a2c23f5bb0f7ec4d611ba6bfd1a100ecb670d1910ad391cdf32da85540737e",
+    "src/segmentation/metrics.py": "83dd949a6ef4efb3aceed34223a5a289e90d11578c3d5afcb8a334b5ee6054bd",
+    "src/study/protocol.py": "3e821e0f7559733565a56a5c5c1fbaf6fbf124f354fb92a89ead7c03c966c871"
+  },
+  "settings": {
+    "prompt": "Solve the following mathematics problem. Show your reasoning, then end with exactly one final answer enclosed in <final> and </final>. If <num> tags occur, they delimit a single integer: commas are thousands separators and spaces between its digits are formatting only.\n\nProblem:\n",
+    "chat_template_kwargs": {
+      "date_string": "26 Jul 2024"
+    },
+    "max_new_tokens": 1024,
+    "max_context_tokens": 4096
+  },
+  "models": {
+    "Qwen/Qwen2.5-1.5B-Instruct": {
+      "revision": "989aa7980e4cf806f80c7fef2b1adb7bc71aa306",
+      "number_segmentation": "single_digit",
+      "tokenizer_sha256": "f884026e05f6dfffe68b72d580b588006d98b3bc0a128bb1ac425c76f7fc438c",
+      "chat_template_sha256": "cd8e9439f0570856fd70470bf8889ebd8b5d1107207f67a5efb46e342330527f",
+      "file": "Qwen__Qwen2.5-1.5B-Instruct.jsonl",
+      "rows": 200,
+      "applicable": 147,
+      "summary": {
+        "O": {
+          "variants": 40,
+          "numbers": 94,
+          "numbers_4plus_digits": 14,
+          "mean_input_tokens": 149.35,
+          "max_input_tokens": 276,
+          "all_fit_context": true,
+          "digits_per_digit_token": 1.0,
+          "separator_tokens": 0,
+          "straddling_tokens": 0,
+          "share_4plus_straddling": 0.0
+        },
+        "B": {
+          "variants": 32,
+          "numbers": 94,
+          "numbers_4plus_digits": 14,
+          "mean_input_tokens": 164.781,
+          "max_input_tokens": 296,
+          "all_fit_context": true,
+          "digits_per_digit_token": 1.0,
+          "separator_tokens": 0,
+          "straddling_tokens": 0,
+          "share_4plus_straddling": 0.0
+        },
+        "N": {
+          "variants": 12,
+          "numbers": 33,
+          "numbers_4plus_digits": 14,
+          "mean_input_tokens": 157.75,
+          "max_input_tokens": 252,
+          "all_fit_context": true,
+          "digits_per_digit_token": 1.0,
+          "separator_tokens": 14,
+          "straddling_tokens": 0,
+          "share_4plus_straddling": 0.0
+        },
+        "D": {
+          "variants": 31,
+          "numbers": 93,
+          "numbers_4plus_digits": 14,
+          "mean_input_tokens": 168.548,
+          "max_input_tokens": 298,
+          "all_fit_context": true,
+          "digits_per_digit_token": 1.0,
+          "separator_tokens": 93,
+          "straddling_tokens": 0,
+          "share_4plus_straddling": 0.0
+        },
+        "W": {
+          "variants": 32,
+          "numbers": 94,
+          "numbers_4plus_digits": 14,
+          "mean_input_tokens": 164.844,
+          "max_input_tokens": 296,
+          "all_fit_context": true,
+          "digits_per_digit_token": 1.0,
+          "separator_tokens": 0,
+          "straddling_tokens": 0,
+          "share_4plus_straddling": 0.0
+        }
+      },
+      "file_sha256": "f16c53f63a26e140821a42fb7394f03c8da626ae10bcd881bd618cd44b25a0da"
+    },
+    "HuggingFaceTB/SmolLM2-1.7B-Instruct": {
+      "revision": "31b70e2e869a7173562077fd711b654946d38674",
+      "number_segmentation": "single_digit",
+      "tokenizer_sha256": "2225e8fb36485529d3c826106f8bec359b719a6bcc3f5d6314a834c7be153905",
+      "chat_template_sha256": "872be49dbb638044ad01b60388f48d469ff2980e5f0dccdc22ec907db54d0788",
+      "file": "HuggingFaceTB__SmolLM2-1.7B-Instruct.jsonl",
+      "rows": 200,
+      "applicable": 147,
+      "summary": {
+        "O": {
+          "variants": 40,
+          "numbers": 94,
+          "numbers_4plus_digits": 14,
+          "mean_input_tokens": 155.075,
+          "max_input_tokens": 291,
+          "all_fit_context": true,
+          "digits_per_digit_token": 1.0,
+          "separator_tokens": 0,
+          "straddling_tokens": 0,
+          "share_4plus_straddling": 0.0
+        },
+        "B": {
+          "variants": 32,
+          "numbers": 94,
+          "numbers_4plus_digits": 14,
+          "mean_input_tokens": 170.812,
+          "max_input_tokens": 312,
+          "all_fit_context": true,
+          "digits_per_digit_token": 1.0,
+          "separator_tokens": 0,
+          "straddling_tokens": 0,
+          "share_4plus_straddling": 0.0
+        },
+        "N": {
+          "variants": 12,
+          "numbers": 33,
+          "numbers_4plus_digits": 14,
+          "mean_input_tokens": 163.25,
+          "max_input_tokens": 257,
+          "all_fit_context": true,
+          "digits_per_digit_token": 1.0,
+          "separator_tokens": 14,
+          "straddling_tokens": 0,
+          "share_4plus_straddling": 0.0
+        },
+        "D": {
+          "variants": 31,
+          "numbers": 93,
+          "numbers_4plus_digits": 14,
+          "mean_input_tokens": 174.613,
+          "max_input_tokens": 314,
+          "all_fit_context": true,
+          "digits_per_digit_token": 1.0,
+          "separator_tokens": 93,
+          "straddling_tokens": 0,
+          "share_4plus_straddling": 0.0
+        },
+        "W": {
+          "variants": 32,
+          "numbers": 94,
+          "numbers_4plus_digits": 14,
+          "mean_input_tokens": 169.562,
+          "max_input_tokens": 311,
+          "all_fit_context": true,
+          "digits_per_digit_token": 1.0,
+          "separator_tokens": 0,
+          "straddling_tokens": 0,
+          "share_4plus_straddling": 0.0
+        }
+      },
+      "file_sha256": "7caf5b075dc9e8c17895823beced41562d76d62a696ec963a6fdfb055835eaf3"
+    },
+    "allenai/OLMo-2-0425-1B-Instruct": {
+      "revision": "48d788eca847d4d7548f375ad03d3c9312f6139e",
+      "number_segmentation": "left_to_right_chunks_of_3",
+      "tokenizer_sha256": "bd584f75d898c25b0e6dbbe89271851afd87a7c1de7f4ca4ec9f74d7e1187d00",
+      "chat_template_sha256": "fe689ffbd6a4e2d0532d7480696b065b10e0e1eff3f9b9fc4bea415761e4bf4a",
+      "file": "allenai__OLMo-2-0425-1B-Instruct.jsonl",
+      "rows": 280,
+      "applicable": 190,
+      "summary": {
+        "O": {
+          "variants": 40,
+          "numbers": 94,
+          "numbers_4plus_digits": 14,
+          "mean_input_tokens": 127.975,
+          "max_input_tokens": 248,
+          "all_fit_context": true,
+          "digits_per_digit_token": 1.731481,
+          "separator_tokens": 0,
+          "straddling_tokens": 14,
+          "share_4plus_straddling": 1.0
+        },
+        "B": {
+          "variants": 32,
+          "numbers": 94,
+          "numbers_4plus_digits": 14,
+          "mean_input_tokens": 143.219,
+          "max_input_tokens": 268,
+          "all_fit_context": true,
+          "digits_per_digit_token": 1.731481,
+          "separator_tokens": 0,
+          "straddling_tokens": 14,
+          "share_4plus_straddling": 1.0
+        },
+        "N": {
+          "variants": 12,
+          "numbers": 33,
+          "numbers_4plus_digits": 14,
+          "mean_input_tokens": 136.25,
+          "max_input_tokens": 224,
+          "all_fit_context": true,
+          "digits_per_digit_token": 1.851064,
+          "separator_tokens": 14,
+          "straddling_tokens": 0,
+          "share_4plus_straddling": 0.0
+        },
+        "D": {
+          "variants": 31,
+          "numbers": 93,
+          "numbers_4plus_digits": 14,
+          "mean_input_tokens": 149.452,
+          "max_input_tokens": 272,
+          "all_fit_context": true,
+          "digits_per_digit_token": 1.0,
+          "separator_tokens": 93,
+          "straddling_tokens": 0,
+          "share_4plus_straddling": 0.0
+        },
+        "W": {
+          "variants": 32,
+          "numbers": 94,
+          "numbers_4plus_digits": 14,
+          "mean_input_tokens": 143.25,
+          "max_input_tokens": 268,
+          "all_fit_context": true,
+          "digits_per_digit_token": 1.731481,
+          "separator_tokens": 0,
+          "straddling_tokens": 14,
+          "share_4plus_straddling": 1.0
+        },
+        "S_R2L": {
+          "variants": 12,
+          "numbers": 33,
+          "numbers_4plus_digits": 14,
+          "mean_input_tokens": 120.833,
+          "max_input_tokens": 176,
+          "all_fit_context": true,
+          "digits_per_digit_token": 1.851064,
+          "separator_tokens": 0,
+          "straddling_tokens": 0,
+          "share_4plus_straddling": 0.0
+        },
+        "S_1D": {
+          "variants": 31,
+          "numbers": 93,
+          "numbers_4plus_digits": 14,
+          "mean_input_tokens": 131.258,
+          "max_input_tokens": 250,
+          "all_fit_context": true,
+          "digits_per_digit_token": 1.0,
+          "separator_tokens": 0,
+          "straddling_tokens": 0,
+          "share_4plus_straddling": 0.0
+        }
+      },
+      "file_sha256": "2ef87466ed9542a770753f55026fcf9990bdb7877d1f014e57a44f2182607f53"
+    },
+    "meta-llama/Llama-3.2-1B-Instruct": {
+      "revision": "9213176726f574b556790deb65791e0c5aa438b6",
+      "number_segmentation": "left_to_right_chunks_of_3",
+      "tokenizer_sha256": "b47fcb7017102fb3594326d69acc6b74872032ed15def90890d49d61ea94d220",
+      "chat_template_sha256": "5816fce10444e03c2e9ee1ef8a4a1ea61ae7e69e438613f3b17b69d0426223a4",
+      "file": "meta-llama__Llama-3.2-1B-Instruct.jsonl",
+      "rows": 280,
+      "applicable": 190,
+      "summary": {
+        "O": {
+          "variants": 40,
+          "numbers": 94,
+          "numbers_4plus_digits": 14,
+          "mean_input_tokens": 151.9,
+          "max_input_tokens": 272,
+          "all_fit_context": true,
+          "digits_per_digit_token": 1.731481,
+          "separator_tokens": 0,
+          "straddling_tokens": 14,
+          "share_4plus_straddling": 1.0
+        },
+        "B": {
+          "variants": 32,
+          "numbers": 94,
+          "numbers_4plus_digits": 14,
+          "mean_input_tokens": 167.188,
+          "max_input_tokens": 292,
+          "all_fit_context": true,
+          "digits_per_digit_token": 1.731481,
+          "separator_tokens": 0,
+          "straddling_tokens": 14,
+          "share_4plus_straddling": 1.0
+        },
+        "N": {
+          "variants": 12,
+          "numbers": 33,
+          "numbers_4plus_digits": 14,
+          "mean_input_tokens": 160.25,
+          "max_input_tokens": 248,
+          "all_fit_context": true,
+          "digits_per_digit_token": 1.851064,
+          "separator_tokens": 14,
+          "straddling_tokens": 0,
+          "share_4plus_straddling": 0.0
+        },
+        "D": {
+          "variants": 31,
+          "numbers": 93,
+          "numbers_4plus_digits": 14,
+          "mean_input_tokens": 173.419,
+          "max_input_tokens": 296,
+          "all_fit_context": true,
+          "digits_per_digit_token": 1.0,
+          "separator_tokens": 93,
+          "straddling_tokens": 0,
+          "share_4plus_straddling": 0.0
+        },
+        "W": {
+          "variants": 32,
+          "numbers": 94,
+          "numbers_4plus_digits": 14,
+          "mean_input_tokens": 167.25,
+          "max_input_tokens": 292,
+          "all_fit_context": true,
+          "digits_per_digit_token": 1.731481,
+          "separator_tokens": 0,
+          "straddling_tokens": 14,
+          "share_4plus_straddling": 1.0
+        },
+        "S_R2L": {
+          "variants": 12,
+          "numbers": 33,
+          "numbers_4plus_digits": 14,
+          "mean_input_tokens": 144.833,
+          "max_input_tokens": 200,
+          "all_fit_context": true,
+          "digits_per_digit_token": 1.851064,
+          "separator_tokens": 0,
+          "straddling_tokens": 0,
+          "share_4plus_straddling": 0.0
+        },
+        "S_1D": {
+          "variants": 31,
+          "numbers": 93,
+          "numbers_4plus_digits": 14,
+          "mean_input_tokens": 155.258,
+          "max_input_tokens": 274,
+          "all_fit_context": true,
+          "digits_per_digit_token": 1.0,
+          "separator_tokens": 0,
+          "straddling_tokens": 0,
+          "share_4plus_straddling": 0.0
+        }
+      },
+      "file_sha256": "8a8f6a165d6ac92436b0033a8379297bcb44e7198caa01ce8b4ef03f9799614a"
+    }
+  }
+}

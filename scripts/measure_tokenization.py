@@ -40,10 +40,10 @@ def load_tokenizer(model: dict[str, str]) -> Any:
                            'descargar solo sus archivos de tokenizador (ver README)') from exc
 
 
-def measure_model(root: Path, config: dict[str, Any], model: dict[str, str]
+def measure_model(root: Path, config: dict[str, Any], model: dict[str, str], directory: Path | None = None,
                   ) -> tuple[list[dict[str, Any]], dict[str, Any], dict[str, str]]:
-    tasks, hashes = prepare_plan(root, config, model)
-    directory = root / config['conditions_dir']
+    directory = directory or root / config['conditions_dir']
+    tasks, hashes = prepare_plan(root, config, model, directory)
     audit = {a['variant_id']: a for a in read_jsonl(directory / 'transformation_audit.jsonl')}
     originals = {t['id']: t['problem'] for t in tasks if t['condition'] == 'O'}
     tokenizer = load_tokenizer(model)
@@ -58,11 +58,11 @@ def measure_model(root: Path, config: dict[str, Any], model: dict[str, str]
     return rows, info, hashes
 
 
-def compute(root: Path) -> tuple[dict[str, list[dict[str, Any]]], dict[str, Any]]:
+def compute(root: Path, directory: Path | None = None) -> tuple[dict[str, list[dict[str, Any]]], dict[str, Any]]:
     config, models = load_config(root)
     results, described, input_hashes = {}, {}, {}
     for model in models:
-        rows, info, hashes = measure_model(root, config, model)
+        rows, info, hashes = measure_model(root, config, model, directory)
         input_hashes.update(hashes)
         results[model['id']] = rows
         described[model['id']] = {**info, 'file': f"{slug(model['id'])}.jsonl", 'rows': len(rows),
@@ -72,9 +72,9 @@ def compute(root: Path) -> tuple[dict[str, list[dict[str, Any]]], dict[str, Any]
     return results, {'input_hashes': dict(sorted(input_hashes.items())), 'settings': settings, 'models': described}
 
 
-def write(root: Path, output: Path) -> dict[str, Any]:
+def write(root: Path, output: Path, directory: Path | None = None) -> dict[str, Any]:
     require(not output.exists(), f'{output} ya existe; usar un directorio nuevo')
-    results, description = compute(root)
+    results, description = compute(root, directory)
     output.mkdir(parents=True, exist_ok=False)  # nunca reutilizar una salida
     for model_id, rows in results.items():
         with (output / description['models'][model_id]['file']).open('x', encoding='utf-8', newline='\n') as stream:
@@ -83,7 +83,8 @@ def write(root: Path, output: Path) -> dict[str, Any]:
     for model_id, entry in description['models'].items():
         entry['file_sha256'] = sha256(output / entry['file'])
     manifest = {'schema_version': 1, 'timestamp_utc': datetime.now(timezone.utc).isoformat(),
-                'status': 'completed', 'model_generations': 0, 'protocol_frozen': False, **description}
+                'status': 'completed', 'model_generations': 0, 'protocol_frozen': False,
+                'conditions_dir': str(directory.relative_to(root)) if directory else None, **description}
     write_json(output / 'manifest.json', manifest)
     return {'status': 'written', 'output': str(output), 'models': {k: v['summary'] for k, v in description['models'].items()}}
 
@@ -91,7 +92,8 @@ def write(root: Path, output: Path) -> dict[str, Any]:
 def verify(root: Path, output: Path) -> dict[str, Any]:
     manifest = json.loads((output / 'manifest.json').read_text(encoding='utf-8'))
     require(manifest['schema_version'] == 1 and manifest['status'] == 'completed', 'Manifiesto incompatible')
-    results, description = compute(root)
+    directory = root / manifest['conditions_dir'] if manifest.get('conditions_dir') else None
+    results, description = compute(root, directory)
     require(manifest['input_hashes'] == description['input_hashes'], 'Cambió una entrada, configuración o implementación')
     require(manifest['settings'] == description['settings'], 'Cambió la configuración de prompt o contexto')
     require(set(manifest['models']) == set(description['models']), 'Modelos distintos')
@@ -109,9 +111,11 @@ def main() -> int:
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument('--output-dir', type=Path)
     group.add_argument('--verify-dir', type=Path)
+    parser.add_argument('--conditions-dir', type=Path, help='Conjunto a medir (por defecto, el del piloto)')
     args = parser.parse_args()
     try:
-        result = verify(ROOT, ROOT / args.verify_dir) if args.verify_dir else write(ROOT, ROOT / args.output_dir)
+        directory = ROOT / args.conditions_dir if args.conditions_dir else None
+        result = verify(ROOT, ROOT / args.verify_dir) if args.verify_dir else write(ROOT, ROOT / args.output_dir, directory)
         print(json.dumps(result, ensure_ascii=False, indent=2))
         return 0
     except Exception as exc:

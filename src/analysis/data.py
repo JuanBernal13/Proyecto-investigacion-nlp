@@ -61,7 +61,12 @@ def records(evaluations: Iterable[dict[str, Any]], model: str, family: str) -> l
 
 
 def load(pairs: Sequence[tuple[Path, Path]], registry: Sequence[dict[str, str]]) -> pd.DataFrame:
-    """Une las evaluaciones de cada modelo; verifica que cada evaluación procede de su inferencia."""
+    """Une las evaluaciones; verifica que cada evaluación procede de su inferencia.
+
+    Un modelo puede tener varias ejecuciones (conjuntos A y B del estudio). Si una variante (modelo, problema,
+    condición) aparece en más de una, se conserva la de la primera ejecución listada y se informa en
+    table.attrs['duplicates'] cuántas coinciden en clasificación (determinismo entre ejecuciones).
+    """
     families = {m['id']: FAMILIES[m['number_segmentation']] for m in registry}
     frames, seen = [], set()
     for inference_db, evaluation_db in pairs:
@@ -72,9 +77,15 @@ def load(pairs: Sequence[tuple[Path, Path]], registry: Sequence[dict[str, str]])
         require(identity['source_run_id'] == inference_run['run_id'],
                 f'{evaluation_db} no evalúa la inferencia {inference_db}')
         model = inference_run['identity']['model']['id']
-        require(model in families and model not in seen, f'Modelo desconocido o repetido: {model}')
-        seen.add(model)
+        require(model in families, f'Modelo desconocido: {model}')
+        require(inference_run['run_id'] not in seen, f'Ejecución repetida: {inference_db}')
+        seen.add(inference_run['run_id'])
         frames.append(pd.DataFrame(records((json.loads(r) for _, r in rows), model, families[model]), columns=COLUMNS))
     table = pd.concat(frames, ignore_index=True)
-    require(not table.duplicated(['model', 'problem', 'condition']).any(), 'Filas duplicadas')
+    key = ['model', 'problem', 'condition']
+    repeated = table[table.duplicated(key, keep=False) & table['applicable'] & ~table['missing']]
+    agree = repeated.groupby(key)['classification'].nunique().eq(1)
+    table = table.drop_duplicates(key, keep='first').reset_index(drop=True)
+    table.attrs['duplicates'] = {'variants': int(len(agree)), 'same_classification': int(agree.sum()),
+                                 'agreement': float(agree.mean()) if len(agree) else None}
     return table

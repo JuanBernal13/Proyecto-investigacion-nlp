@@ -23,8 +23,21 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / 'scripts'))
 from src.analysis import data, plan  # noqa: E402
+from src.study.protocol import status as protocol_status  # noqa: E402
 from src.transformations.core import require  # noqa: E402
 from prepare_pilot_conditions import sha256, write_json  # noqa: E402
+
+
+def run_confirmatory(inference_db: Path) -> bool:
+    """La ejecución se lanzó sobre un conjunto del estudio, con protocolo congelado y revisiones completas."""
+    import sqlite3
+    connection = sqlite3.connect(inference_db.resolve().as_uri() + '?mode=ro', uri=True)
+    try:
+        identity = json.loads(dict(connection.execute('SELECT key, value FROM run'))['identity'])
+    finally:
+        connection.close()
+    return identity.get('confirmatory') is True
+
 
 CODE = ('src/analysis/__init__.py', 'src/analysis/data.py', 'src/analysis/stats.py', 'src/analysis/plan.py',
         'src/analysis/power.py', 'scripts/analyze_results.py', 'configs/analysis.json', 'configs/models.json')
@@ -61,12 +74,14 @@ def main() -> int:
         require(before == {str(p): sha256(p) for pair in pairs for p in pair}, 'Las bases cambiaron durante el análisis')
         output.mkdir(parents=True, exist_ok=False)
         table.to_csv(output / 'analysis_table.csv', index=False)
-        frozen = bool(config['protocol_frozen'])
+        lock = protocol_status(ROOT)
+        frozen = bool(lock['frozen']) and all(run_confirmatory(a) for a, _ in pairs)
         write_json(output / 'results.json', clean({**results, 'confirmatory': frozen}))
         write_json(output / 'manifest.json', {
             'schema_version': 1, 'timestamp_utc': datetime.now(timezone.utc).isoformat(),
             'confirmatory': frozen,
-            'notice': None if frozen else 'Protocolo sin congelar: resultados no confirmatorios',
+            'notice': None if frozen else 'No confirmatorio: protocolo sin congelar o ejecuciones de ensayo',
+            'protocol_lock': lock,
             'inputs': before, 'code_hashes': {name: sha256(ROOT / name) for name in CODE},
             'plan_sha256': sha256(ROOT / config['plan']),
             'outputs': {name: sha256(output / name) for name in ('results.json', 'analysis_table.csv')}})

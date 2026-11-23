@@ -33,7 +33,9 @@ class TransformersBackend:
         torch.backends.cudnn.benchmark = False
         torch.backends.cuda.matmul.allow_tf32 = False
         torch.backends.cudnn.allow_tf32 = False
-        dtype = torch.float16 if self.device == 'cuda' else torch.float32
+        # float16 por defecto en GPU; bfloat16 solo si el modelo lo declara tras la comprobación §10.1.
+        dtype = ({'float16': torch.float16, 'bfloat16': torch.bfloat16}[model.get('cuda_dtype', 'float16')]
+                 if self.device == 'cuda' else torch.float32)
         kwargs = {'revision': model['revision'], 'local_files_only': not allow_download, 'trust_remote_code': False}
         self.tokenizer = AutoTokenizer.from_pretrained(model['id'], **kwargs)
         template = self.tokenizer.get_chat_template()

@@ -17,7 +17,7 @@ from src.evaluation import evaluate  # noqa: E402
 from src.inference.engine import canonical, exclusive_lock, utc_now  # noqa: E402
 from src.transformations.core import require  # noqa: E402
 from prepare_pilot_conditions import read_jsonl, sha256, write_json  # noqa: E402
-from prepare_conditions_v2 import verify_conditions  # noqa: E402
+from src.study.protocol import manifest_of, verify_conditions  # noqa: E402
 
 
 def load_config(root: Path) -> dict[str, Any]:
@@ -158,6 +158,8 @@ def main() -> int:
     parser.add_argument('--output-dir', type=Path)
     parser.add_argument('--resume', action='store_true')
     parser.add_argument('--report', type=Path)
+    parser.add_argument('--conditions-dir', type=Path,
+                        help='Conjunto evaluado (por defecto, el del piloto); un conjunto del estudio aporta sus referencias')
     args = parser.parse_args()
     try:
         require(sys.version_info[:2] == (3, 11), 'Usar Python 3.11 del proyecto')
@@ -170,7 +172,11 @@ def main() -> int:
         else:
             require(args.input_db and args.output_dir and args.report is None,
                     '--evaluate requiere --input-db y --output-dir; no acepta --report')
-            verify_conditions(ROOT, conditions_dir(ROOT))
+            directory = ROOT / args.conditions_dir if args.conditions_dir else conditions_dir(ROOT)
+            verify_conditions(ROOT, directory)
+            manifest = manifest_of(directory)
+            if manifest['schema_version'] == 3:  # el estudio usa sus propias referencias (ignoradas por git)
+                config = {**config, 'gold_path': manifest['gold_path']}
             with exclusive_lock(ROOT / 'experiments/.inference.lock'):
                 result = evaluate_run(ROOT / args.input_db, ROOT / args.output_dir,
                                       references(ROOT, config), config, identity(ROOT, config), resume=args.resume)

@@ -132,7 +132,8 @@ class Runner:
         def table(series: pd.Series) -> dict[str, dict[str, float]]:
             return {m: {c: float(v) for (mm, c), v in series.items() if mm == m} for m in self.all}
 
-        return {'failure_rate': table(failure), 'failure_threshold': threshold, 'failure_bounds_required': exceeded,
+        return {'duplicate_generations': self.frame.attrs.get('duplicates'),
+                'failure_rate': table(failure), 'failure_threshold': threshold, 'failure_bounds_required': exceeded,
                 'indeterminate_rate': table(indeterminate), 'indeterminate_gap_flags': flags,
                 'token_limit_rate': table(limit),
                 'accuracy': {m: {c: {'accuracy': float(accuracy.loc[(m, c), 'mean']), 'n': int(accuracy.loc[(m, c), 'count'])}
