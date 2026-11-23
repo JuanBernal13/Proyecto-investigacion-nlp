@@ -15,7 +15,8 @@ sys.path.insert(0, str(ROOT))
 from src.inference import TransformersBackend, execute, exclusive_lock, resolve_device  # noqa: E402
 from src.segmentation import ARMS, approved_spans, changes_segmentation  # noqa: E402
 from src.transformations.core import require  # noqa: E402
-from prepare_pilot_conditions import read_jsonl, sha256, verify_artifacts, write_json  # noqa: E402
+from prepare_pilot_conditions import read_jsonl, sha256, write_json  # noqa: E402
+from prepare_conditions_v2 import verify_conditions  # noqa: E402
 
 SEGMENTATIONS = {'single_digit', 'left_to_right_chunks_of_3'}
 # Solo estos vocabularios tienen bloques de 1 a 3 dígitos para forzar otra segmentación.
@@ -79,7 +80,7 @@ def prepare_plan(root: Path, config: dict[str, Any], model: dict[str, str] | Non
                  ) -> tuple[list[dict[str, Any]], dict[str, str]]:
     """Sin modelo: las 200 variantes textuales. Con un modelo de bloques: además los brazos S_*."""
     directory = root / config['conditions_dir']
-    verify_artifacts(root, directory)
+    verify_conditions(root, directory)
     inputs = read_jsonl(directory / 'condition_inputs.jsonl')
     audit = {a['variant_id']: a for a in read_jsonl(directory / 'transformation_audit.jsonl')}
     tasks = [{key: row[key] for key in ('variant_id', 'id', 'dataset', 'condition', 'problem')} |

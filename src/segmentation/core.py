@@ -2,7 +2,7 @@
 
 Solo para tokenizadores que agrupan dígitos en bloques de hasta 3 de izquierda a derecha
 (OLMo-2, Llama-3.2). Los enteros forzados son exactamente los aprobados y verificados en la
-condición B de conditions_v1; el resto del texto conserva su tokenización canónica.
+condición B (idéntica en conditions_v1 y conditions_v2); el resto del texto conserva su tokenización canónica.
 """
 from __future__ import annotations
 

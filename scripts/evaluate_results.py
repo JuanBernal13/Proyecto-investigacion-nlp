@@ -16,7 +16,8 @@ sys.path.insert(0, str(ROOT))
 from src.evaluation import evaluate  # noqa: E402
 from src.inference.engine import canonical, exclusive_lock, utc_now  # noqa: E402
 from src.transformations.core import require  # noqa: E402
-from prepare_pilot_conditions import read_jsonl, sha256, verify_artifacts, write_json  # noqa: E402
+from prepare_pilot_conditions import read_jsonl, sha256, write_json  # noqa: E402
+from prepare_conditions_v2 import verify_conditions  # noqa: E402
 
 
 def load_config(root: Path) -> dict[str, Any]:
@@ -32,8 +33,9 @@ def load_config(root: Path) -> dict[str, Any]:
 
 
 def conditions_dir(root: Path) -> Path:
-    config = json.loads((root / 'configs/transformations.json').read_text(encoding='utf-8'))
-    return root / config['default_output_dir']
+    """Las mismas condiciones que usa la inferencia (configs/inference.json)."""
+    config = json.loads((root / 'configs/inference.json').read_text(encoding='utf-8'))
+    return root / config['conditions_dir']
 
 
 def identity(root: Path, config: dict[str, Any]) -> dict[str, Any]:
@@ -133,7 +135,7 @@ def evaluate_run(source: Path, output: Path, gold: dict[str, dict[str, Any]],
 
 
 def check(root: Path, config: dict[str, Any]) -> dict[str, Any]:
-    verify_artifacts(root, conditions_dir(root))
+    verify_conditions(root, conditions_dir(root))
     gold = references(root, config)
     controls = []
     for problem_id, reference in gold.items():
@@ -168,7 +170,7 @@ def main() -> int:
         else:
             require(args.input_db and args.output_dir and args.report is None,
                     '--evaluate requiere --input-db y --output-dir; no acepta --report')
-            verify_artifacts(ROOT, conditions_dir(ROOT))
+            verify_conditions(ROOT, conditions_dir(ROOT))
             with exclusive_lock(ROOT / 'experiments/.inference.lock'):
                 result = evaluate_run(ROOT / args.input_db, ROOT / args.output_dir,
                                       references(ROOT, config), config, identity(ROOT, config), resume=args.resume)

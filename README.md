@@ -30,17 +30,19 @@ El piloto usa semillas 2026 (MATH) y 2027 (GSM8K) y sobrerrepresenta números la
 | B | Entero delimitado | `<num>12345</num>` |
 | N | Comas de miles | `<num>12,345</num>` |
 | D | Dígitos separados | `<num>1 2 3 4 5</num>` |
-| W | Espacios dobles en prosa autorizada | fuera de expresiones protegidas |
+| W | Espacios dobles en prosa autorizada, tantos como tokens añade B al mismo problema | fuera de expresiones protegidas |
 
 B, N y D usan los mismos números y delimitadores. W no se aplica sobre B/N/D. No se transforman decimales, fechas, fracciones, exponentes, identificadores ni notación ambigua. Los offsets son caracteres Unicode de Python, `[inicio, fin)`.
 
 | Dataset | O | B | N | D | W |
 |---|---:|---:|---:|---:|---:|
 | GSM8K | 30 | 30 | 11 | 29 | 30 |
-| MATH | 10 | 2 | 1 | 2 | 10 |
-| **Total aplicable** | **40** | **32** | **12** | **31** | **40** |
+| MATH | 10 | 2 | 1 | 2 | 2 |
+| **Total aplicable** | **40** | **32** | **12** | **31** | **32** |
 
-Se conservan 200 variantes: 155 aplicables y 45 no aplicables, que no cuentan como aciertos ni errores. El piloto requiere hasta 620 generaciones textuales entre los cuatro modelos, más 86 de segmentación forzada (43 por modelo de bloques): 706 en total. Los controles recuperaron los 94 valores aprobados en B/N/D y 1.416 espacios duplicados en W; son conteos de transformación, no de desempeño.
+Se conservan 200 variantes (`data/processed/conditions_v2`): 147 aplicables y 53 no aplicables, que no cuentan como aciertos ni errores. El piloto requiere hasta 588 generaciones textuales entre los cuatro modelos, más 86 de segmentación forzada (43 por modelo de bloques): 674 en total. Los controles recuperaron los 94 valores aprobados en B/N/D; W duplica 477 espacios. Son conteos de transformación, no de desempeño.
+
+**W emparejada con B (conditions_v2).** En `conditions_v1`, W duplicaba todos los espacios autorizados (1.416): añadía ~35 tokens por problema, unas 3 veces lo que añade B, así que no servía como control de tamaño. En `conditions_v2` (`scripts/prepare_conditions_v2.py`, `src/transformations/w_matched.py`), W duplica solo k espacios, repartidos uniformemente entre los autorizados en v1. k es la media, sobre los cuatro tokenizadores, de los tokens que B añade a ese problema (`tokenization_v1`). Así, B − O y W − O añaden los mismos tokens, y solo difieren en si la perturbación toca los números. W solo es aplicable donde B lo es (32 problemas; los 8 de MATH sin enteros aprobados no tienen condición numérica con la que compararla). O, B, N y D son idénticas a v1. Resultado (`tokenization_v2`): en Qwen2.5, OLMo-2 y Llama-3.2, W − B queda en ±1 token en todos los problemas; en SmolLM2, que fusiona algunos espacios dobles en un token, W añade de media 1,25 tokens menos que B (máximo 7). `conditions_v1` se conserva y sigue verificándose en HEAD (`prepare_pilot_conditions.py --verify-dir`). `tokenization_v1` se conserva como registro histórico: se verifica en el commit `024942e`, pero no en HEAD, porque sus hashes incluyen `configs/inference.json`, que ahora apunta a v2.
 
 ### Brazos de segmentación forzada (S_R2L, S_1D)
 
@@ -107,7 +109,7 @@ Candidatos descartados en la misma revisión: StableLM-2-1.6B-chat (tiene tokens
 
 ## Métricas de tokenización
 
-`scripts/measure_tokenization.py` mide, con el tokenizador oficial de cada revisión fijada y sin pesos, cada variante aplicable de cada modelo; resultado en `data/processed/tokenization_v1/` (un JSONL por modelo y `manifest.json` con hashes y resúmenes por condición). Para cada entero aprobado, localizado en el texto de su variante (dentro de las etiquetas en B/N/D, desplazado en W), guarda sus tokens, dígitos por token, separadores (comas, espacios), tokens mixtos y **tokens que cruzan una frontera de miles** (`straddling_tokens`: en `123│45`, `123` mezcla miles y unidades; en `12│345`, ninguno). Por variante: tokens de entrada y del problema, ajuste al contexto y tokens con dígitos fuera de los enteros aprobados (fechas, decimales y otros protegidos). En S_R2L y S_1D usa la misma función que construye la entrada del modelo.
+`scripts/measure_tokenization.py` mide, con el tokenizador oficial de cada revisión fijada y sin pesos, cada variante aplicable de cada modelo; resultado en `data/processed/tokenization_v2/` (un JSONL por modelo y `manifest.json` con hashes y resúmenes por condición). Para cada entero aprobado, localizado en el texto de su variante (dentro de las etiquetas en B/N/D, desplazado en W), guarda sus tokens, dígitos por token, separadores (comas, espacios), tokens mixtos y **tokens que cruzan una frontera de miles** (`straddling_tokens`: en `123│45`, `123` mezcla miles y unidades; en `12│345`, ninguno). Por variante: tokens de entrada y del problema, ajuste al contexto y tokens con dígitos fuera de los enteros aprobados (fechas, decimales y otros protegidos). En S_R2L y S_1D usa la misma función que construye la entrada del modelo.
 
 Piloto (14 enteros de ≥4 dígitos, todos de longitud no múltiplo de 3):
 
@@ -118,7 +120,7 @@ Piloto (14 enteros de ≥4 dígitos, todos de longitud no múltiplo de 3):
 | D, S_1D | 1,00 | 0 | |
 | S_R2L | 1,85 | 0, con los mismos tokens que O | |
 
-Todos los prompts caben en el contexto: el mayor ocupa 336 tokens de los 3.072 disponibles para la entrada (4.096 − 1.024 reservados para la salida). W añade de media ~35 tokens, más que cualquier condición numérica.
+Todos los prompts caben en el contexto: el mayor ocupa 336 tokens de los 3.072 disponibles para la entrada (4.096 − 1.024 reservados para la salida). W añade de media lo mismo que B (~15 tokens; ver «W emparejada con B»).
 
 Son métricas de entrada, no de desempeño. `--verify-dir` recalcula todo y exige coincidencia exacta; como los hashes incluyen `scripts/run_inference.py` y el código de segmentación, cualquier cambio en ellos exige generar un `tokenization_v2` en lugar de editar el existente.
 
@@ -141,13 +143,13 @@ Inferencia y evaluación usan diarios SQLite separados, escritura incremental y 
 - `salida/`: 40 enunciados del piloto, 40 referencias separadas, índice y procedencia.
 - `data/processed/pilot_40_review_v1.jsonl`: anotación de 192 secuencias de dígitos y espacios.
 - `data/processed/pilot_40_reference_audit_v1.jsonl`: auditoría de las 40 referencias.
-- `data/processed/conditions_v1/`: 200 variantes sin referencias, auditoría y manifiesto con hashes.
-- `data/processed/tokenization_v1/`: métricas de tokenización de cada variante en los cuatro modelos.
+- `data/processed/conditions_v2/`: 200 variantes vigentes (W emparejada con B), auditoría y manifiesto con hashes; derivadas de `conditions_v1/`, que se conserva.
+- `data/processed/tokenization_v2/`: métricas de tokenización de cada variante vigente en los cuatro modelos; `tokenization_v1/` es la versión histórica.
 - `src/transformations/`, `src/inference/`, `src/segmentation/`, `src/evaluation/`, `src/analysis/`: implementación.
 - `scripts/`: diagnóstico, validación, preparación de condiciones, medición de tokenización, inferencia, evaluación, potencia (`power_paired.py`) y elegibilidad S_R2L (`count_r2l_eligible.py`).
 - `docs/plan_de_analisis.md`: plan de análisis y preregistro v1.0; decisiones de diseño resueltas, todavía sin congelar.
 - `src/analysis/`, `scripts/analyze_results.py`, `scripts/validate_analysis.py`: análisis preregistrado y su validación con simulación; `results/analysis_validation_v1/`: informe de validación (cobertura y error tipo I dentro de tolerancia).
-- `tests/`: 226 pruebas registradas.
+- `tests/`: 240 pruebas registradas.
 - `configs/`: seis archivos de configuración.
 
 ## Qué falta
@@ -157,7 +159,7 @@ Inferencia y evaluación usan diarios SQLite separados, escritura incremental y 
 3. Ampliar cobertura MATH para N/B y D/B antes de generar, y la de S_R2L (12 casos en el piloto, 1 de MATH).
 4. Cruzar solapamientos con GSM8K test y MATH-500.
 5. Descargar y validar los pesos en la VRAM disponible, un modelo a la vez.
-6. ~~Medir tokenización y ajuste al contexto con los tokenizadores oficiales~~: hecho en el piloto (`tokenization_v1`); repetir sobre la muestra final.
+6. ~~Medir tokenización y ajuste al contexto con los tokenizadores oficiales~~: hecho en el piloto (`tokenization_v2`); repetir sobre la muestra final.
 7. Ejecutar el piloto y medir latencia, VRAM, tokens, cortes de salida y fallos.
 8. Auditar respuestas reales con el verificador.
 9. Congelar el protocolo (§12 de `docs/plan_de_analisis.md`): el código de análisis ya está implementado y validado con simulación (`results/analysis_validation_v1`).
@@ -184,8 +186,9 @@ Comprobaciones que no descargan modelos ni generan respuestas del estudio:
 python scripts/diagnose.py
 python scripts/validate_pilot_review.py
 python scripts/prepare_pilot_conditions.py --verify-dir data/processed/conditions_v1
+python scripts/prepare_conditions_v2.py --verify-dir data/processed/conditions_v2
 python scripts/run_inference.py --check
-python scripts/measure_tokenization.py --verify-dir data/processed/tokenization_v1
+python scripts/measure_tokenization.py --verify-dir data/processed/tokenization_v2
 python scripts/evaluate_results.py --check
 python -m pytest tests -q
 ```

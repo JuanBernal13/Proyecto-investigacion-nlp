@@ -11,7 +11,7 @@
   "cpu_dtype": "float32",
   "attention_implementation": "eager",
   "quantization": null,
-  "conditions_dir": "data/processed/conditions_v1",
+  "conditions_dir": "data/processed/conditions_v2",
   "chat_template_kwargs": {"date_string": "26 Jul 2024"},
   "prompt": "Solve the following mathematics problem. Show your reasoning, then end with exactly one final answer enclosed in <final> and </final>. If <num> tags occur, they delimit a single integer: commas are thousands separators and spaces between its digits are formatting only.\n\nProblem:\n"
 }

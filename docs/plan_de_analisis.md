@@ -1,12 +1,13 @@
 # Plan de análisis y preregistro
 
-**Estado:** v1.0 (2026-11-23). Decisiones de diseño resueltas y código de análisis validado; **todavía no congelado**: faltan los pasos 3–4 de §12 (hashes y etiqueta). Ninguna generación de los modelos del estudio existe todavía; nada de este plan se ha ajustado a resultados.
+**Estado:** v1.1 (2026-11-23). Decisiones de diseño resueltas y código de análisis validado; **todavía no congelado**: faltan los pasos 3–4 de §12 (hashes y etiqueta). Ninguna generación de los modelos del estudio existe todavía; nada de este plan se ha ajustado a resultados.
 
 | Versión | Fecha | Cambio |
 |---|---|---|
 | v0.1 | 2026-11-23 | Borrador con cuatro decisiones abiertas. |
 | v1.0 | 2026-11-23 | Decisiones 1–4 resueltas con las opciones recomendadas; añadidas la regla de tamaño alcanzado (§7) y los análisis de sensibilidad (§6.5). |
 | v1.0 (sin cambio de diseño) | 2026-11-23 | Código de análisis implementado y validado con simulación (§10.3, §13). |
+| v1.1 | 2026-11-23 | W emparejada en tokens con B (`conditions_v2`); antes de cualquier generación. |
 
 Las decisiones se tomaron antes de existir ninguna generación de los modelos del estudio.
 
@@ -39,9 +40,9 @@ Condiciones (definiciones en README):
 | B | `<num>…</num>` | canónicos | todos |
 | N | `<num>12,345</num>` | comas | todos |
 | D | `<num>1 2 3 4 5</num>` | espacios | todos |
-| W | espacios dobles en prosa | canónicos | todos |
+| W | espacios dobles en prosa, tantos como tokens añade B al problema (`conditions_v2`) | canónicos | todos |
 
-Variable de exposición mecanística, medida antes de generar (`data/processed/tokenization_v1`): `straddling_tokens`, tokens cuyos dígitos cruzan una frontera de miles. En los modelos de bloques, O la produce en todo entero de ≥4 dígitos con longitud no múltiplo de 3; S_R2L, N, D y S_1D la eliminan.
+Variable de exposición mecanística, medida antes de generar (`data/processed/tokenization_v2`): `straddling_tokens`, tokens cuyos dígitos cruzan una frontera de miles. En los modelos de bloques, O la produce en todo entero de ≥4 dígitos con longitud no múltiplo de 3; S_R2L, N, D y S_1D la eliminan.
 
 ## 3. Hipótesis
 
@@ -65,7 +66,7 @@ Todas las pruebas son bilaterales. Se indica la dirección esperada para que un 
 ### Descriptivas y de control
 
 - **B frente a O** en todos los modelos: efecto de las etiquetas; comprobación de manipulación.
-- **W frente a O**: referencia de ruido por perturbación no numérica. Advertencia conocida: W añade ~35 tokens de media, más que cualquier condición numérica, así que no es un control calibrado del número de tokens.
+- **W frente a O**: referencia de ruido por perturbación no numérica **del mismo tamaño que B**. En `conditions_v2`, W añade los mismos tokens que B en cada problema (±1 en Qwen2.5, OLMo-2 y Llama-3.2; en SmolLM2, 1,25 menos de media). Se informa junto a B frente a O: si las etiquetas mueven la exactitud y W, con el mismo número de tokens, no, el efecto de B no se debe solo a la longitud. Es aplicable solo donde B lo es.
 - Exactitud por modelo: solo descriptiva; nunca se interpreta como efecto del tokenizador.
 
 ### Exploratorias (sin corrección; se etiquetan como tales)
@@ -130,7 +131,7 @@ Ninguna exclusión se basa en resultados de los modelos.
 > - Sensibilidad (§6.5): excluir `indeterminate`, analizando solo pares completos.
 > - Se informa la tasa de `indeterminate` por condición y modelo. Una diferencia > 5 puntos entre brazos se señala como posible efecto de formato sobre la extracción.
 
-**Covariables (de `tokenization_v1`):** número de enteros, dígitos, enteros de ≥4 dígitos, tokens del problema, `straddling_tokens`, dígitos fuera de enteros aprobados; dataset; nivel y materia MATH; origen train/test.
+**Covariables (de `tokenization_v2`):** número de enteros, dígitos, enteros de ≥4 dígitos, tokens del problema, `straddling_tokens`, dígitos fuera de enteros aprobados; dataset; nivel y materia MATH; origen train/test.
 
 ## 6. Análisis estadístico
 

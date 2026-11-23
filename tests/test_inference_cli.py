@@ -23,7 +23,7 @@ finally:
 def test_real_plan_does_not_copy_gold_or_audit_notes() -> None:
     config, models = cli.load_config(ROOT)
     tasks, hashes = cli.prepare_plan(ROOT, config)
-    assert len(tasks) == 200 and sum(t['applicable'] for t in tasks) == 155
+    assert len(tasks) == 200 and sum(t['applicable'] for t in tasks) == 147  # conditions_v2: W solo donde B
     assert all(set(t) == {'variant_id', 'id', 'dataset', 'condition', 'problem', 'applicable',
                           'baseline', 'non_applicable_reason'} for t in tasks)
     assert len(models) == 4 and {'configs/inference.json', 'configs/models.json'} <= set(hashes)
@@ -56,7 +56,7 @@ def test_public_check_creates_report_without_overwriting(tmp_path: Path) -> None
     assert first.returncode == 0, first.stderr
     result = json.loads(report.read_text(encoding='utf-8'))
     assert result['study_model_generations'] == 0 and result['experiment_ready'] is False
-    assert result['variants'] == 200 and result['applicable'] == 155
+    assert result['variants'] == 200 and result['applicable'] == 147
     before = report.read_bytes()
     second = subprocess.run(command, capture_output=True, text=True, timeout=30)
     assert second.returncode == 1 and report.read_bytes() == before
