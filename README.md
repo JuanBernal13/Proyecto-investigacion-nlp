@@ -143,10 +143,11 @@ Inferencia y evaluación usan diarios SQLite separados, escritura incremental y 
 - `data/processed/pilot_40_reference_audit_v1.jsonl`: auditoría de las 40 referencias.
 - `data/processed/conditions_v1/`: 200 variantes sin referencias, auditoría y manifiesto con hashes.
 - `data/processed/tokenization_v1/`: métricas de tokenización de cada variante en los cuatro modelos.
-- `src/transformations/`, `src/inference/`, `src/segmentation/`, `src/evaluation/`: implementación.
+- `src/transformations/`, `src/inference/`, `src/segmentation/`, `src/evaluation/`, `src/analysis/`: implementación.
 - `scripts/`: diagnóstico, validación, preparación de condiciones, medición de tokenización, inferencia, evaluación, potencia (`power_paired.py`) y elegibilidad S_R2L (`count_r2l_eligible.py`).
 - `docs/plan_de_analisis.md`: plan de análisis y preregistro v1.0; decisiones de diseño resueltas, todavía sin congelar.
-- `tests/`: 211 pruebas registradas.
+- `src/analysis/`, `scripts/analyze_results.py`, `scripts/validate_analysis.py`: análisis preregistrado y su validación con simulación; `results/analysis_validation_v1/`: informe de validación (cobertura y error tipo I dentro de tolerancia).
+- `tests/`: 226 pruebas registradas.
 - `configs/`: seis archivos de configuración.
 
 ## Qué falta
@@ -159,7 +160,7 @@ Inferencia y evaluación usan diarios SQLite separados, escritura incremental y 
 6. ~~Medir tokenización y ajuste al contexto con los tokenizadores oficiales~~: hecho en el piloto (`tokenization_v1`); repetir sobre la muestra final.
 7. Ejecutar el piloto y medir latencia, VRAM, tokens, cortes de salida y fallos.
 8. Auditar respuestas reales con el verificador.
-9. Implementar el código de análisis de `docs/plan_de_analisis.md` (v1.0, decisiones resueltas, sin congelar), probarlo con datos simulados y congelar el protocolo (§12 del plan).
+9. Congelar el protocolo (§12 de `docs/plan_de_analisis.md`): el código de análisis ya está implementado y validado con simulación (`results/analysis_validation_v1`).
    - Hallazgo que condiciona el tamaño: en GSM8K test y MATH-500 solo ~89 problemas tienen enteros donde S_R2L cambia la segmentación (cota superior, `scripts/count_r2l_eligible.py`); la muestra B es el censo de elegibles de prueba y entrenamiento (decisión 1 del plan); exige revisar los enteros de ≥4 dígitos de ~1.000 problemas.
 10. Seleccionar 600 problemas y registrar probabilidades de inclusión.
 11. Ejecutar el experimento final, hasta 12.000 generaciones textuales (600 problemas × 5 condiciones × 4 modelos) más hasta 2.400 de segmentación forzada (600 × 2 brazos × 2 modelos).
@@ -199,6 +200,8 @@ Con pesos descargados y protocolo aprobado:
 python scripts/run_inference.py --execute --model Qwen/Qwen2.5-1.5B-Instruct --output-dir experiments/qwen_pilot_v1 --limit 1
 python scripts/run_inference.py --execute --model Qwen/Qwen2.5-1.5B-Instruct --output-dir experiments/qwen_pilot_v1 --resume --limit 200
 python scripts/evaluate_results.py --evaluate --input-db experiments/qwen_pilot_v1/results.sqlite3 --output-dir results/qwen_pilot_eval_v1
+# Con los cuatro modelos evaluados (un --input por modelo):
+python scripts/analyze_results.py --input experiments/qwen_pilot_v1/results.sqlite3 results/qwen_pilot_eval_v1/evaluation.sqlite3 [...] --output-dir results/pilot_analysis_v1
 ```
 
 Cada modelo usa su propio directorio. Llama-3.2 es de acceso restringido: aceptar la licencia en https://huggingface.co/meta-llama/Llama-3.2-1B-Instruct e iniciar sesión (`hf auth login`, en una terminal interactiva) antes de usar `--allow-download`. Sin pesos locales los comandos fallan de forma explícita; `--allow-download` habilita varios gigabytes de descarga.
@@ -212,7 +215,8 @@ configs/        configuración de entorno, modelos, revisión, transformaciones,
 fuentes/        datos públicos de desarrollo
 salida/         piloto original, con referencias separadas
 data/processed/ anotaciones y variantes generadas
-src/            transformaciones, segmentación forzada, inferencia y verificación
+src/            transformaciones, segmentación forzada, inferencia, verificación y análisis
+results/        informes generados (validación del análisis)
 scripts/        comandos ejecutables
 tests/          pruebas unitarias y de integración
 ```

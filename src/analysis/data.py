@@ -1,0 +1,80 @@
+"""Tabla de análisis a partir de pares (inferencia, evaluación) en SQLite, en solo lectura.
+
+Una fila por (modelo, variante). Codificaciones del resultado (plan §5, §9):
+  y_strict: 1 correct; 0 incorrect o indeterminate sobre texto generado; NaN si no aplicable o sin generación.
+  y_excl:   como y_strict, pero indeterminate = NaN (sensibilidad 1).
+"""
+from __future__ import annotations
+
+from collections.abc import Iterable, Sequence
+import json
+from pathlib import Path
+import sqlite3
+from typing import Any
+
+import numpy as np
+import pandas as pd
+
+from src.transformations.core import require
+
+FAMILIES = {'left_to_right_chunks_of_3': 'chunked', 'single_digit': 'digit'}
+COLUMNS = ['model', 'family', 'problem', 'dataset', 'origin', 'condition', 'applicable',
+           'source_status', 'classification', 'missing', 'reached_token_limit', 'y_strict', 'y_excl']
+
+
+def _read_run(path: Path, table: str) -> tuple[dict[str, Any], list[tuple[str, str]]]:
+    require(path.is_file(), f'No existe {path}')
+    connection = sqlite3.connect(path.resolve().as_uri() + '?mode=ro', uri=True)
+    try:
+        run = {k: json.loads(v) for k, v in connection.execute('SELECT key, value FROM run')}
+        column = 'result' if table == 'evaluations' else 'payload'
+        rows = connection.execute(f'SELECT variant_id, {column} FROM {table} ORDER BY rowid').fetchall()
+    finally:
+        connection.close()
+    return run, rows
+
+
+def origin_of(problem: str) -> str:
+    """Los identificadores siguen DATASET-split-número (p. ej. GSM8K-train-01044, MATH-test-00012)."""
+    parts = problem.split('-')
+    require(len(parts) >= 3 and parts[1] in {'train', 'test'}, f'Identificador sin split reconocible: {problem}')
+    return parts[1]
+
+
+def records(evaluations: Iterable[dict[str, Any]], model: str, family: str) -> list[dict[str, Any]]:
+    out = []
+    for row in evaluations:
+        applicable = bool(row['applicable'])
+        status, classification = row['source_status'], row['classification']
+        missing = applicable and status != 'generated'
+        if not applicable or missing:
+            strict = excl = np.nan
+        else:
+            require(classification in {'correct', 'incorrect', 'indeterminate'}, f'Clasificación desconocida: {classification}')
+            strict = 1.0 if classification == 'correct' else 0.0
+            excl = np.nan if classification == 'indeterminate' else strict
+        out.append({'model': model, 'family': family, 'problem': row['id'], 'dataset': row['dataset'],
+                    'origin': origin_of(row['id']), 'condition': row['condition'], 'applicable': applicable,
+                    'source_status': status, 'classification': classification, 'missing': missing,
+                    'reached_token_limit': row.get('reached_token_limit'), 'y_strict': strict, 'y_excl': excl})
+    return out
+
+
+def load(pairs: Sequence[tuple[Path, Path]], registry: Sequence[dict[str, str]]) -> pd.DataFrame:
+    """Une las evaluaciones de cada modelo; verifica que cada evaluación procede de su inferencia."""
+    families = {m['id']: FAMILIES[m['number_segmentation']] for m in registry}
+    frames, seen = [], set()
+    for inference_db, evaluation_db in pairs:
+        inference_run, _ = _read_run(inference_db, 'tasks')
+        evaluation_run, rows = _read_run(evaluation_db, 'evaluations')
+        identity = evaluation_run['identity']
+        identity = json.loads(identity) if isinstance(identity, str) else identity
+        require(identity['source_run_id'] == inference_run['run_id'],
+                f'{evaluation_db} no evalúa la inferencia {inference_db}')
+        model = inference_run['identity']['model']['id']
+        require(model in families and model not in seen, f'Modelo desconocido o repetido: {model}')
+        seen.add(model)
+        frames.append(pd.DataFrame(records((json.loads(r) for _, r in rows), model, families[model]), columns=COLUMNS))
+    table = pd.concat(frames, ignore_index=True)
+    require(not table.duplicated(['model', 'problem', 'condition']).any(), 'Filas duplicadas')
+    return table

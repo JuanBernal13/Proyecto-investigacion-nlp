@@ -1,11 +1,12 @@
 # Plan de análisis y preregistro
 
-**Estado:** v1.0 (2026-11-23). Decisiones de diseño resueltas; **todavía no congelado**: faltan los pasos 2–4 de §12 (código de análisis probado, hashes y etiqueta). Ninguna generación de los modelos del estudio existe todavía; nada de este plan se ha ajustado a resultados.
+**Estado:** v1.0 (2026-11-23). Decisiones de diseño resueltas y código de análisis validado; **todavía no congelado**: faltan los pasos 3–4 de §12 (hashes y etiqueta). Ninguna generación de los modelos del estudio existe todavía; nada de este plan se ha ajustado a resultados.
 
 | Versión | Fecha | Cambio |
 |---|---|---|
 | v0.1 | 2026-11-23 | Borrador con cuatro decisiones abiertas. |
 | v1.0 | 2026-11-23 | Decisiones 1–4 resueltas con las opciones recomendadas; añadidas la regla de tamaño alcanzado (§7) y los análisis de sensibilidad (§6.5). |
+| v1.0 (sin cambio de diseño) | 2026-11-23 | Código de análisis implementado y validado con simulación (§10.3, §13). |
 
 Las decisiones se tomaron antes de existir ninguna generación de los modelos del estudio.
 
@@ -225,7 +226,16 @@ Se ejecutan sobre el piloto o datos de desarrollo y no tocan las muestras A y B:
 
 1. **Precisión numérica:** prueba de humo por modelo en `float16`. Si aparecen salidas degeneradas (NaN, repeticiones, texto vacío), cambiar ese modelo a `bfloat16` y documentarlo.
 2. **Determinismo:** repetir un 5 % aleatorio (semilla 2026) de tareas O del piloto por modelo. Se informa el porcentaje de salidas idénticas. Si es < 99 %, la variación de hardware forma parte del ruido y así se informa.
-3. **Código de análisis** probado con datos simulados en los que el efecto verdadero es conocido (0 y 5 puntos), comprobando la cobertura de los intervalos.
+3. **Código de análisis** probado con datos simulados en los que el efecto verdadero es conocido (0 y 5 puntos), comprobando la cobertura de los intervalos. **Hecho (2026-11-23)**: `results/analysis_validation_v1/validation.json`, 1.000 repeticiones por escenario, 600 problemas, 2.000 réplicas de bootstrap y de permutación (el análisis real usa 10.000). Criterio: cobertura dentro de 0,95 ± 0,017 y, sin efecto, tasa de rechazo dentro de 0,05 ± 0,017.
+
+   | Escenario | Efecto verdadero | Cobertura IC 95 % | Rechazo a α = 0,05 | Sesgo |
+   |---|---:|---:|---:|---:|
+   | H1 sin efecto | 0 | 0,958 | 0,041 | −0,0002 |
+   | H1 | 0,05 | 0,948 | 0,985 | −0,0004 |
+   | H2 sin interacción (efecto de formato común de 3 puntos) | 0 | 0,947 | 0,052 | −0,0001 |
+   | H2 | 0,05 | 0,947 | 0,872 | −0,0003 |
+
+   La potencia simulada de H1 (0,985) supera la del cálculo por modelo de §7 porque agrupa los dos modelos de bloques. Depende de los supuestos del simulador (p_d ≈ 0,16, correlación entre modelos a través de la dificultad del problema) y no modifica la decisión 3.
 
 ## 11. Lo que no se concluirá
 
@@ -240,7 +250,7 @@ Se ejecutan sobre el piloto o datos de desarrollo y no tocan las muestras A y B:
 Antes de cualquier generación de las muestras A o B:
 
 1. ~~Resolver las decisiones pendientes 1–4 y pasar este documento a v1.0.~~ Hecho el 2026-11-23.
-2. Implementar y probar el código de análisis (§6, §10.3).
+2. ~~Implementar y probar el código de análisis (§6, §10.3).~~ Hecho el 2026-11-23 (§13).
 3. Poner `protocol_frozen=true` en las configuraciones y registrar el SHA-256 de este documento junto con el del código de análisis.
 4. Etiquetar el commit (`protocol-v1`).
 5. Opcional, decisión del investigador: depositar el plan en un registro público (p. ej. OSF) con fecha.
@@ -250,6 +260,26 @@ Toda desviación posterior se añade a la tabla, con fecha, motivo y si ocurrió
 | Fecha | Sección | Cambio | Motivo | ¿Antes de ver resultados? |
 |---|---|---|---|---|
 | — | — | — | — | — |
+
+## 13. Implementación
+
+| Sección del plan | Código |
+|---|---|
+| §5 codificación del resultado | `src/analysis/data.py`: `y_strict` (indeterminate = 0) e `y_excl` (indeterminate = NaN); los fallos de generación son NaN en ambas |
+| §6.1–6.3 contrastes | `src/analysis/stats.py`: diferencias pareadas por problema, bootstrap por conglomerados, permutación de signos, McNemar exacto, logística condicional |
+| §6.1–6.5, §9 | `src/analysis/plan.py` |
+| §7 potencia y MDE alcanzado | `src/analysis/power.py` y `scripts/power_paired.py` |
+| §10.3 validación | `src/analysis/simulate.py` y `scripts/validate_analysis.py` |
+| Parámetros | `configs/analysis.json` (semilla, réplicas, α, margen, umbrales, `bf16_models`) |
+| Ejecución | `scripts/analyze_results.py --input INFERENCIA EVALUACIÓN ... --output-dir NUEVO` |
+
+Convenciones fijadas por el código:
+
+- Los contrastes pesan igual cada modelo.
+- Los intervalos son percentiles del bootstrap.
+- El valor p del bootstrap es el doble de la menor cola respecto de 0.
+- La permutación invierte el signo de todas las diferencias de un problema a la vez.
+- Mientras `protocol_frozen=false`, `analyze_results.py` marca la salida como no confirmatoria.
 
 ## Referencias
 

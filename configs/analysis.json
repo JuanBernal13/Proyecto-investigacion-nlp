@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "protocol_frozen": false,
+  "plan": "docs/plan_de_analisis.md",
+  "seed": 2026,
+  "n_bootstrap": 10000,
+  "n_permutations": 10000,
+  "alpha": 0.05,
+  "equivalence_margin": 0.05,
+  "failure_threshold": 0.02,
+  "indeterminate_gap_flag": 0.05,
+  "power_assumptions": {"discordant": 0.15, "alpha": 0.025, "power": 0.80, "target_effect": 0.05},
+  "bf16_models": [],
+  "note": "Parámetros de docs/plan_de_analisis.md v1.0 (§6-§9). bf16_models: modelos que hayan pasado a bfloat16 en §10.1; se excluyen en la sensibilidad 5."
+}
