@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "review_id": "study-review-v1",
+  "reviewers": ["R1", "R2", "R3"],
+  "numeric_policy": "Aprobar solo enteros aislados, en dígitos ASCII, que denotan una cantidad entera no negativa del enunciado. Proteger fechas, decimales, fracciones (también mixtas), exponentes, separadores de miles existentes, listas numéricas, identificadores o códigos, números pegados a signos u operadores, y cualquier número dentro de LaTeX compuesto. Un `$7$` aislado en MATH puede aprobarse. Ante la duda, proteger.",
+  "allowed_exclusion_reasons": ["date", "decimal", "fraction", "mixed_fraction", "existing_thousands_separator", "compound_latex", "exponent", "numeric_list", "table", "digit_identity_or_rule", "sign_or_operator"],
+  "allowed_protection_reasons": ["numeric_literal", "quantity_unit", "math_notation", "table", "fraction", "mixed_fraction", "decimal", "grouped_integer", "date", "percent"],
+  "source_issues": ["none_identified", "ambiguous_wording", "reject_problem"],
+  "reference_checks": ["correct", "incorrect", "ambiguous"],
+  "note": "Revisión humana del estudio (plan §4.2). Las revisiones de la auditoría de desarrollo (audit_dev) exigen además reference_check. reject_problem excluye el problema del estudio y exige una nota."
+}
