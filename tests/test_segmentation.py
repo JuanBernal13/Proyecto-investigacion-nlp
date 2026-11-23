@@ -107,7 +107,7 @@ def _canonical(tokenizer: Any, message: str) -> list[int]:
 
 @pytest.mark.parametrize('model', CHUNKED, ids=lambda m: m['id'])
 def test_real_tokenizer_forces_every_pilot_arm_without_changing_text(model: dict[str, str]) -> None:
-    from src.inference.runtime import force_prompt
+    from src.segmentation import force_prompt
     tokenizer = _tokenizer(model)
     tasks = [t for t in cli.prepare_plan(ROOT, CONFIG, model)[0] if t.get('forced_segmentation') and t['applicable']]
     assert len(tasks) == 43
