@@ -1,6 +1,6 @@
 # Plan de análisis y preregistro
 
-**Estado:** v1.1 (2026-11-23). Decisiones de diseño resueltas y código de análisis validado; **todavía no congelado**: faltan los pasos 3–4 de §12 (hashes y etiqueta). Ninguna generación de los modelos del estudio existe todavía; nada de este plan se ha ajustado a resultados.
+**Estado:** v1.2 (2026-11-23). Decisiones de diseño resueltas y código de análisis validado; **todavía no congelado**: faltan los pasos 3–4 de §12 (hashes y etiqueta). Ninguna generación de los modelos del estudio existe todavía; nada de este plan se ha ajustado a resultados.
 
 | Versión | Fecha | Cambio |
 |---|---|---|
@@ -8,6 +8,7 @@
 | v1.0 | 2026-11-23 | Decisiones 1–4 resueltas con las opciones recomendadas; añadidas la regla de tamaño alcanzado (§7) y los análisis de sensibilidad (§6.5). |
 | v1.0 (sin cambio de diseño) | 2026-11-23 | Código de análisis implementado y validado con simulación (§10.3, §13). |
 | v1.1 | 2026-11-23 | W emparejada en tokens con B (`conditions_v2`); antes de cualquier generación. |
+| v1.2 | 2026-11-23 | Implementación de las muestras (§4.2-4.4): marco sin figuras [asy], exclusión por contaminación, definición de la auditoría de desarrollo, conjunto B con O/B/N, regla de variantes repetidas (§6.6), comprobaciones en GPU y piloto previos (§10), congelación por archivo de bloqueo (§12). Antes de cualquier generación. |
 
 Las decisiones se tomaron antes de existir ninguna generación de los modelos del estudio.
 
@@ -112,6 +113,19 @@ Con solo los conjuntos de prueba, H1 tendría como máximo ~89 pares por modelo,
 
 H2 usa los problemas de la muestra A donde N es aplicable. Si son muy pocos (cota: 88 + 31 contando años), se amplían con los elegibles de la muestra B bajo la misma regla.
 
+### 4.2 bis Implementación de las muestras (v1.2)
+
+`scripts/select_samples.py` → `data/study/samples_v1/` (solo identificadores y hashes; el repositorio es público):
+
+- **Marco.** Se excluyen los problemas MATH con figuras `[asy]` (42 de MATH-500, 1.084 de MATH train): los modelos solo reciben texto. El piloto ya aplicaba esta regla.
+- **Contaminación entre particiones.** Se excluye todo problema de entrenamiento cuyo texto normalizado coincide con otro (2 duplicados exactos dentro de MATH train) o que comparte una secuencia de 13 palabras con un problema de prueba del mismo dataset (264). Ningún problema del piloto solapa con los conjuntos de prueba.
+- **Muestra A.** 400 GSM8K test (aleatorio simple, probabilidad 400/1.319) y 200 MATH-500 estratificados por nivel con asignación proporcional (18, 36, 43, 51 y 52 de los niveles 1 a 5).
+- **Muestra B.** Candidatos: problemas de las cuatro fuentes con un entero aislado de ≥4 dígitos y longitud no múltiplo de 3 (1.427). La revisión humana decide la elegibilidad final. **El conjunto B ejecuta O, B y N en los cuatro modelos y los brazos forzados en los de bloques**: B y N amplían H2, porque en la muestra A N solo es aplicable en ~28 problemas.
+- **Auditoría de desarrollo (50).** Los 40 problemas del piloto, cuya revisión hecha con IA se audita ahora por personas, más 10 problemas de entrenamiento al azar sin candidatos S_R2L. Se excluyen de B. En ellos la revisión incluye comprobar la respuesta de referencia.
+- **Revisión humana.** 2.035 problemas (A ∪ B ∪ auditoría) repartidos al azar entre tres revisores (679, 678, 678), con borradores generados por reglas explícitas (`src/study/drafting.py`) que la persona confirma o corrige.
+
+Tamaños provisionales de un ensayo con los borradores sin revisar (no confirmatorio): A = 573 problemas (27 de MATH excluidos por referencia no verificable) y B = 828. Los tamaños finales los fija la revisión humana y se registran en `data/study/prepared/<nombre>.json`; se aplica la regla de tamaño alcanzado de §7.
+
 ### 4.3 Exclusiones preespecificadas
 
 - Problemas con respuesta de referencia no verificable por el evaluador (`indeterminate` en la autocomprobación de referencias).
@@ -175,6 +189,10 @@ Se informan junto al análisis primario. No sustituyen su conclusión; una discr
 4. Cotas de peor y mejor caso si los fallos superan el 2 % (§9).
 5. H1 y H2 sin los modelos que hayan cambiado a `bfloat16` (§10.1), si alguno lo hizo.
 
+### 6.6 Variantes repetidas (v1.2)
+
+Los problemas que están en A y en B generan O, B y N en ambos conjuntos. En el análisis se conserva la copia del conjunto A (determinista: A se lista antes que B). El porcentaje de copias con la misma clasificación se informa como determinismo entre ejecuciones (`quality.duplicate_generations`).
+
 ## 7. Potencia
 
 `scripts/power_paired.py` (aproximación de Connor, 1987, para pares binarios) calcula el efecto mínimo detectable con potencia 80 %, bilateral, en puntos porcentuales de exactitud por modelo. `p_d` es la proporción de pares discordantes (un brazo acierta y el otro no). Es desconocida: el piloto no la estima con precisión y no se usará para ello; 0,10–0,20 es un rango plausible para perturbaciones de formato.
@@ -225,6 +243,8 @@ Un resultado no significativo no se interpreta como ausencia de efecto. Se decla
 
 Se ejecutan sobre el piloto o datos de desarrollo y no tocan las muestras A y B:
 
+Implementación (v1.2): `scripts/gpu_preflight.py`, por modelo y en la GPU del estudio. Genera dos veces cada una de 8 tareas O del piloto y 2 S_R2L, y comprueba determinismo, salidas degeneradas, formato `<final>`, velocidad y memoria. Antes de congelar se ejecuta además el **piloto completo** (cuatro modelos, `run_study.py --set pilot`) para auditar el verificador con salidas reales (tasas de `indeterminate`, cortes por límite de tokens). El piloto no entra en ningún análisis confirmatorio; si obliga a cambiar el prompt, el verificador o los límites, el cambio se hace antes de congelar y se registra en este documento.
+
 1. **Precisión numérica:** prueba de humo por modelo en `float16`. Si aparecen salidas degeneradas (NaN, repeticiones, texto vacío), cambiar ese modelo a `bfloat16` y documentarlo.
 2. **Determinismo:** repetir un 5 % aleatorio (semilla 2026) de tareas O del piloto por modelo. Se informa el porcentaje de salidas idénticas. Si es < 99 %, la variación de hardware forma parte del ruido y así se informa.
 3. **Código de análisis** probado con datos simulados en los que el efecto verdadero es conocido (0 y 5 puntos), comprobando la cobertura de los intervalos. **Hecho (2026-11-23)**: `results/analysis_validation_v1/validation.json`, 1.000 repeticiones por escenario, 600 problemas, 2.000 réplicas de bootstrap y de permutación (el análisis real usa 10.000). Criterio: cobertura dentro de 0,95 ± 0,017 y, sin efecto, tasa de rechazo dentro de 0,05 ± 0,017.
@@ -252,8 +272,8 @@ Antes de cualquier generación de las muestras A o B:
 
 1. ~~Resolver las decisiones pendientes 1–4 y pasar este documento a v1.0.~~ Hecho el 2026-11-23.
 2. ~~Implementar y probar el código de análisis (§6, §10.3).~~ Hecho el 2026-11-23 (§13).
-3. Poner `protocol_frozen=true` en las configuraciones y registrar el SHA-256 de este documento junto con el del código de análisis.
-4. Etiquetar el commit (`protocol-v1`).
+3. Congelar con `scripts/freeze_protocol.py --freeze --prepared <nombre>`. Exige revisiones completas, el conjunto preparado sin borradores, las comprobaciones de GPU de los cuatro modelos y la validación del análisis. Escribe `configs/protocol_lock.json` con el SHA-256 de este documento, las configuraciones, todo el código, las muestras, las revisiones, el conjunto preparado y los informes. Los indicadores `protocol_frozen` de las configuraciones del piloto no se cambian: los scripts del piloto, fijados por hash, exigen que sigan en `false`. Los conjuntos del estudio no se ejecutan sin bloqueo válido (salvo ensayos con `--allow-unfrozen`, que el análisis marca como no confirmatorios).
+4. Hacer commit del archivo de bloqueo y etiquetarlo (`git tag protocol-v1`).
 5. Opcional, decisión del investigador: depositar el plan en un registro público (p. ej. OSF) con fecha.
 
 Toda desviación posterior se añade a la tabla, con fecha, motivo y si ocurrió antes o después de ver resultados:
@@ -273,6 +293,12 @@ Toda desviación posterior se añade a la tabla, con fecha, motivo y si ocurrió
 | §10.3 validación | `src/analysis/simulate.py` y `scripts/validate_analysis.py` |
 | Parámetros | `configs/analysis.json` (semilla, réplicas, α, margen, umbrales, `bf16_models`) |
 | Ejecución | `scripts/analyze_results.py --input INFERENCIA EVALUACIÓN ... --output-dir NUEVO` |
+| Muestras, contaminación, reparto de revisión | `src/study/sampling.py`, `scripts/select_samples.py` |
+| Borradores y revisión humana | `src/study/drafting.py`, `src/study/reviews.py`, `scripts/review_tool.py` |
+| Conjuntos A y B | `src/study/prepare.py`, `scripts/prepare_study.py` |
+| §10.1-10.2 comprobaciones en GPU | `scripts/gpu_preflight.py` |
+| §12 congelación | `src/study/protocol.py`, `scripts/freeze_protocol.py` |
+| Ejecución por modelo y conjunto | `scripts/run_study.py` |
 
 Convenciones fijadas por el código:
 

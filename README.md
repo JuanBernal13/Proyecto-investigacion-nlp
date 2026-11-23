@@ -2,7 +2,7 @@
 
 Investigación sobre cómo la presentación de problemas matemáticos, su tokenización y el desempeño de modelos de lenguaje con pesos congelados se relacionan.
 
-**Estado:** el entorno, la validación del piloto, las transformaciones, el motor de inferencia y el verificador están implementados y probados. **No existe ninguna respuesta generada por los modelos del estudio ni métricas de exactitud.** El protocolo no está congelado (`protocol_frozen=false`).
+**Estado (2026-11-23):** todo el código del estudio está implementado y probado: muestras, revisión humana asistida, preparación de condiciones, segmentación forzada, inferencia, evaluación, análisis preregistrado validado con simulación, comprobaciones en GPU y congelación del protocolo. **Falta trabajo humano y de GPU, no código:** revisar 2.035 problemas, comprobar los modelos en GPU, ejecutar el piloto, congelar y lanzar ~20.800 generaciones. **No existe ninguna respuesta de los modelos del estudio ni métricas de exactitud.** El reparto del trabajo pendiente entre tres personas está en [`GUIA_DEL_EQUIPO.md`](GUIA_DEL_EQUIPO.md); el diseño completo, en [`docs/plan_de_analisis.md`](docs/plan_de_analisis.md) (v1.2, sin congelar).
 
 ## Objetivo
 
@@ -109,7 +109,7 @@ Candidatos descartados en la misma revisión: StableLM-2-1.6B-chat (tiene tokens
 
 ## Métricas de tokenización
 
-`scripts/measure_tokenization.py` mide, con el tokenizador oficial de cada revisión fijada y sin pesos, cada variante aplicable de cada modelo; resultado en `data/processed/tokenization_v2/` (un JSONL por modelo y `manifest.json` con hashes y resúmenes por condición). Para cada entero aprobado, localizado en el texto de su variante (dentro de las etiquetas en B/N/D, desplazado en W), guarda sus tokens, dígitos por token, separadores (comas, espacios), tokens mixtos y **tokens que cruzan una frontera de miles** (`straddling_tokens`: en `123│45`, `123` mezcla miles y unidades; en `12│345`, ninguno). Por variante: tokens de entrada y del problema, ajuste al contexto y tokens con dígitos fuera de los enteros aprobados (fechas, decimales y otros protegidos). En S_R2L y S_1D usa la misma función que construye la entrada del modelo.
+`scripts/measure_tokenization.py` mide, con el tokenizador oficial de cada revisión fijada y sin pesos, cada variante aplicable de cada modelo; resultado en `data/processed/tokenization_v3/` (un JSONL por modelo y `manifest.json` con hashes y resúmenes por condición). Para cada entero aprobado, localizado en el texto de su variante (dentro de las etiquetas en B/N/D, desplazado en W), guarda sus tokens, dígitos por token, separadores (comas, espacios), tokens mixtos y **tokens que cruzan una frontera de miles** (`straddling_tokens`: en `123│45`, `123` mezcla miles y unidades; en `12│345`, ninguno). Por variante: tokens de entrada y del problema, ajuste al contexto y tokens con dígitos fuera de los enteros aprobados (fechas, decimales y otros protegidos). En S_R2L y S_1D usa la misma función que construye la entrada del modelo.
 
 Piloto (14 enteros de ≥4 dígitos, todos de longitud no múltiplo de 3):
 
@@ -139,34 +139,26 @@ Inferencia y evaluación usan diarios SQLite separados, escritura incremental y 
 
 ## Qué existe
 
-- `fuentes/`: 7.473 problemas GSM8K y 12.000 MATH de desarrollo.
-- `salida/`: 40 enunciados del piloto, 40 referencias separadas, índice y procedencia.
-- `data/processed/pilot_40_review_v1.jsonl`: anotación de 192 secuencias de dígitos y espacios.
-- `data/processed/pilot_40_reference_audit_v1.jsonl`: auditoría de las 40 referencias.
-- `data/processed/conditions_v2/`: 200 variantes vigentes (W emparejada con B), auditoría y manifiesto con hashes; derivadas de `conditions_v1/`, que se conserva.
-- `data/processed/tokenization_v2/`: métricas de tokenización de cada variante vigente en los cuatro modelos; `tokenization_v1/` es la versión histórica.
-- `src/transformations/`, `src/inference/`, `src/segmentation/`, `src/evaluation/`, `src/analysis/`: implementación.
-- `scripts/`: diagnóstico, validación, preparación de condiciones, medición de tokenización, inferencia, evaluación, potencia (`power_paired.py`) y elegibilidad S_R2L (`count_r2l_eligible.py`).
-- `docs/plan_de_analisis.md`: plan de análisis y preregistro v1.0; decisiones de diseño resueltas, todavía sin congelar.
-- `src/analysis/`, `scripts/analyze_results.py`, `scripts/validate_analysis.py`: análisis preregistrado y su validación con simulación; `results/analysis_validation_v1/`: informe de validación (cobertura y error tipo I dentro de tolerancia).
-- `tests/`: 240 pruebas registradas.
-- `configs/`: seis archivos de configuración.
+- `fuentes/`: 7.473 problemas GSM8K y 12.000 MATH de entrenamiento (desarrollo). Los conjuntos de prueba (GSM8K test, MATH-500) **no** están en el repositorio, que es público: `scripts/fetch_sources.py` los descarga en `fuentes_test/` (ignorado) y verifica su SHA-256.
+- `salida/`, `data/processed/`: piloto de 40 problemas, su revisión (hecha con IA), `conditions_v2/` (variantes vigentes, W emparejada con B) y `tokenization_v3/` (métricas vigentes). `conditions_v1/`, `tokenization_v1/` y `tokenization_v2/` se conservan como registro histórico.
+- `data/study/samples_v1/`: muestras A (600), B (1.427 candidatos), auditoría de desarrollo (50) y reparto de la revisión entre R1, R2 y R3; solo identificadores y hashes.
+- `data/study/reviews/R1.jsonl`, `R2.jsonl`, `R3.jsonl`: borradores de revisión (pendientes), uno por revisor, sin texto de los enunciados.
+- `docs/plan_de_analisis.md`: plan de análisis y preregistro v1.2.
+- `src/`: transformaciones (bloqueadas por hash), segmentación forzada, inferencia, evaluación, análisis y estudio (`src/study/`).
+- `scripts/`: ver «Cómo ejecutar» y `GUIA_DEL_EQUIPO.md`.
+- `results/analysis_validation_v1/`: validación del análisis con simulación (superada).
+- `tests/`: 260 pruebas.
 
 ## Qué falta
 
-1. Auditoría humana de 50 casos de desarrollo, exigida por la propuesta; hoy no existe.
-2. Adjudicar `GSM8K-train-03515`, ambiguo entre segundos por caja o por pareja.
-3. Ampliar cobertura MATH para N/B y D/B antes de generar, y la de S_R2L (12 casos en el piloto, 1 de MATH).
-4. Cruzar solapamientos con GSM8K test y MATH-500.
-5. Descargar y validar los pesos en la VRAM disponible, un modelo a la vez.
-6. ~~Medir tokenización y ajuste al contexto con los tokenizadores oficiales~~: hecho en el piloto (`tokenization_v2`); repetir sobre la muestra final.
-7. Ejecutar el piloto y medir latencia, VRAM, tokens, cortes de salida y fallos.
-8. Auditar respuestas reales con el verificador.
-9. Congelar el protocolo (§12 de `docs/plan_de_analisis.md`): el código de análisis ya está implementado y validado con simulación (`results/analysis_validation_v1`).
-   - Hallazgo que condiciona el tamaño: en GSM8K test y MATH-500 solo ~89 problemas tienen enteros donde S_R2L cambia la segmentación (cota superior, `scripts/count_r2l_eligible.py`); la muestra B es el censo de elegibles de prueba y entrenamiento (decisión 1 del plan); exige revisar los enteros de ≥4 dígitos de ~1.000 problemas.
-10. Seleccionar 600 problemas y registrar probabilidades de inclusión.
-11. Ejecutar el experimento final, hasta 12.000 generaciones textuales (600 problemas × 5 condiciones × 4 modelos) más hasta 2.400 de segmentación forzada (600 × 2 brazos × 2 modelos).
-12. Análisis estadístico, revisión de errores e informe reproducible.
+Solo trabajo humano y ejecuciones; el detalle, el orden y el reparto entre tres personas están en [`GUIA_DEL_EQUIPO.md`](GUIA_DEL_EQUIPO.md):
+
+1. Revisión humana de 2.035 problemas (`scripts/review_tool.py`), incluida la auditoría de los 50 casos de desarrollo y la adjudicación de `GSM8K-train-03515`.
+2. Preparar los conjuntos finales (`scripts/prepare_study.py --name v1`).
+3. Comprobación en GPU de los cuatro modelos (`scripts/gpu_preflight.py`) y ejecución y auditoría del piloto.
+4. Congelar el protocolo (`scripts/freeze_protocol.py`) y etiquetar `protocol-v1`.
+5. Ejecutar y evaluar los conjuntos A y B (`scripts/run_study.py`): ~20.800 generaciones.
+6. Análisis (`scripts/run_study.py analyze`), libro de códigos de tipos de error e informe.
 
 ## Cómo ejecutar
 
@@ -188,16 +180,19 @@ python scripts/validate_pilot_review.py
 python scripts/prepare_pilot_conditions.py --verify-dir data/processed/conditions_v1
 python scripts/prepare_conditions_v2.py --verify-dir data/processed/conditions_v2
 python scripts/run_inference.py --check
-python scripts/measure_tokenization.py --verify-dir data/processed/tokenization_v2
+python scripts/measure_tokenization.py --verify-dir data/processed/tokenization_v3
+python scripts/fetch_sources.py --check
+python scripts/select_samples.py --verify-dir data/study/samples_v1
+python scripts/review_tool.py status
 python scripts/evaluate_results.py --check
 python -m pytest tests -q
 ```
 
-Las pruebas con tokenizadores reales (`tests/test_segmentation.py`) se omiten si los tokenizadores no están en la caché local de Hugging Face; para ejecutarlas, descargar solo los archivos del tokenizador de cada revisión fijada (`hf download <modelo> tokenizer.json tokenizer_config.json special_tokens_map.json config.json --revision <revisión>`; Llama-3.2 requiere sesión iniciada). `run_inference.py --check` muestra tareas y aplicables por modelo: 200/155 para Qwen2.5 y SmolLM2, 280/198 para OLMo-2 y Llama-3.2.
+Las pruebas con tokenizadores reales (`tests/test_segmentation.py`) se omiten si los tokenizadores no están en la caché local de Hugging Face; para ejecutarlas, descargar solo los archivos del tokenizador de cada revisión fijada (`hf download <modelo> tokenizer.json tokenizer_config.json special_tokens_map.json config.json --revision <revisión>`; Llama-3.2 requiere sesión iniciada). `run_inference.py --check` muestra tareas y aplicables por modelo en el piloto: 200/147 para Qwen2.5 y SmolLM2, 280/190 para OLMo-2 y Llama-3.2.
 
 `--check` del evaluador contrasta las 40 referencias consigo mismas: detecta incompatibilidades, no mide exactitud. Para guardar otra comprobación, usar un nombre de salida nuevo; la evidencia existente no se sobrescribe.
 
-Con pesos descargados y protocolo aprobado:
+Ejecución directa del piloto (para el estudio, usar `scripts/run_study.py`, que fija rutas y reanuda; ver `GUIA_DEL_EQUIPO.md`):
 
 ```bash
 python scripts/run_inference.py --execute --model Qwen/Qwen2.5-1.5B-Instruct --output-dir experiments/qwen_pilot_v1 --limit 1
@@ -215,11 +210,14 @@ Cada modelo usa su propio directorio. Llama-3.2 es de acceso restringido: acepta
 
 ```text
 configs/        configuración de entorno, modelos, revisión, transformaciones, inferencia y evaluación
-fuentes/        datos públicos de desarrollo
+fuentes/        datos públicos de desarrollo (entrenamiento)
+fuentes_test/   conjuntos de prueba descargados (ignorado por git)
 salida/         piloto original, con referencias separadas
-data/processed/ anotaciones y variantes generadas
+data/processed/ piloto: anotaciones, variantes y métricas
+data/study/     estudio: muestras, revisiones, registros preparados (generated/ ignorado por git)
 src/            transformaciones, segmentación forzada, inferencia, verificación y análisis
-results/        informes generados (validación del análisis)
+results/        informes: validación del análisis, comprobaciones de GPU, análisis (study/ ignorado)
+experiments/    bases de inferencia (ignorado por git)
 scripts/        comandos ejecutables
 tests/          pruebas unitarias y de integración
 ```
@@ -228,7 +226,7 @@ tests/          pruebas unitarias y de integración
 
 - El diseño no aísla el tokenizador de la familiaridad de la notación.
 - El piloto está enriquecido en números largos; no permite estimar exactitud poblacional sin ponderación.
-- La cobertura MATH es pequeña: N/B tiene un solo caso.
+- MATH aporta poco a H1 y H2: tras la revisión con borradores, solo ~8 problemas de MATH-500 son elegibles para S_R2L; la muestra B depende sobre todo de problemas de entrenamiento (análisis de sensibilidad solo con prueba en el plan, §6.5).
 - El verificador no cubre toda la sintaxis MATH ni prueba todos los pasos de una solución.
 - No hay tablas de exactitud, intervalos ni conclusiones empíricas. Una diferencia no significativa no demuestra equivalencia.
 
