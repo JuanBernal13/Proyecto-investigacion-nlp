@@ -145,7 +145,7 @@ Inferencia y evaluación usan diarios SQLite separados, escritura incremental y 
 - `data/processed/tokenization_v1/`: métricas de tokenización de cada variante en los cuatro modelos.
 - `src/transformations/`, `src/inference/`, `src/segmentation/`, `src/evaluation/`: implementación.
 - `scripts/`: diagnóstico, validación, preparación de condiciones, medición de tokenización, inferencia, evaluación, potencia (`power_paired.py`) y elegibilidad S_R2L (`count_r2l_eligible.py`).
-- `docs/plan_de_analisis.md`: plan de análisis y preregistro, borrador sin congelar.
+- `docs/plan_de_analisis.md`: plan de análisis y preregistro v1.0; decisiones de diseño resueltas, todavía sin congelar.
 - `tests/`: 211 pruebas registradas.
 - `configs/`: seis archivos de configuración.
 
@@ -159,8 +159,8 @@ Inferencia y evaluación usan diarios SQLite separados, escritura incremental y 
 6. ~~Medir tokenización y ajuste al contexto con los tokenizadores oficiales~~: hecho en el piloto (`tokenization_v1`); repetir sobre la muestra final.
 7. Ejecutar el piloto y medir latencia, VRAM, tokens, cortes de salida y fallos.
 8. Auditar respuestas reales con el verificador.
-9. Resolver las cuatro decisiones pendientes de `docs/plan_de_analisis.md` (borrador), implementar el código de análisis con datos simulados y congelar el protocolo.
-   - Hallazgo que condiciona el tamaño: en GSM8K test y MATH-500 solo ~89 problemas tienen enteros donde S_R2L cambia la segmentación (cota superior, `scripts/count_r2l_eligible.py`); el plan propone una muestra B con los elegibles de prueba y entrenamiento.
+9. Implementar el código de análisis de `docs/plan_de_analisis.md` (v1.0, decisiones resueltas, sin congelar), probarlo con datos simulados y congelar el protocolo (§12 del plan).
+   - Hallazgo que condiciona el tamaño: en GSM8K test y MATH-500 solo ~89 problemas tienen enteros donde S_R2L cambia la segmentación (cota superior, `scripts/count_r2l_eligible.py`); la muestra B es el censo de elegibles de prueba y entrenamiento (decisión 1 del plan); exige revisar los enteros de ≥4 dígitos de ~1.000 problemas.
 10. Seleccionar 600 problemas y registrar probabilidades de inclusión.
 11. Ejecutar el experimento final, hasta 12.000 generaciones textuales (600 problemas × 5 condiciones × 4 modelos) más hasta 2.400 de segmentación forzada (600 × 2 brazos × 2 modelos).
 12. Análisis estadístico, revisión de errores e informe reproducible.

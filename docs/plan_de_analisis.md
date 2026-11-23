@@ -1,8 +1,13 @@
 # Plan de análisis y preregistro
 
-**Estado:** BORRADOR v0.1 (2026-11-23). No congelado. Ninguna generación de los modelos del estudio existe todavía; nada de este plan se ha ajustado a resultados.
+**Estado:** v1.0 (2026-11-23). Decisiones de diseño resueltas; **todavía no congelado**: faltan los pasos 2–4 de §12 (código de análisis probado, hashes y etiqueta). Ninguna generación de los modelos del estudio existe todavía; nada de este plan se ha ajustado a resultados.
 
-Las secciones marcadas **DECISIÓN PENDIENTE** deben resolverse antes de congelar. Cada una incluye la opción recomendada y por qué.
+| Versión | Fecha | Cambio |
+|---|---|---|
+| v0.1 | 2026-11-23 | Borrador con cuatro decisiones abiertas. |
+| v1.0 | 2026-11-23 | Decisiones 1–4 resueltas con las opciones recomendadas; añadidas la regla de tamaño alcanzado (§7) y los análisis de sensibilidad (§6.5). |
+
+Las decisiones se tomaron antes de existir ninguna generación de los modelos del estudio.
 
 ---
 
@@ -91,12 +96,17 @@ Con solo los conjuntos de prueba, H1 tendría como máximo ~89 pares por modelo,
 
 **Muestra B — brazos forzados (O, S_R2L, S_1D) para H1.**
 
-> **DECISIÓN PENDIENTE 1 — fuente de la muestra B.**
+> **DECISIÓN 1 (2026-11-23): censo de elegibles de prueba + entrenamiento.**
 >
-> - **(Recomendada) Censo de elegibles de prueba + entrenamiento.** Todos los problemas elegibles tras revisión humana de GSM8K test, MATH-500, GSM8K train y MATH train, excluidos el piloto y los casos de la auditoría de desarrollo. Cota superior ≈ 1.027; tras revisión, previsiblemente 600–900. El contraste es intra-problema, así que la posible contaminación por entrenamiento afecta a ambos brazos por igual. Aun así, la memorización podría comprimir el efecto. Se preregistra un análisis de sensibilidad solo con prueba y la interacción brazo × origen (train/test).
-> - **Solo prueba.** ~89 pares por modelo: solo detecta efectos de ≥11 puntos (§7). Un resultado nulo sería casi no informativo.
+> La muestra B incluye todos los problemas elegibles para S_R2L, tras revisión humana, de GSM8K test, MATH-500, GSM8K train y MATH train, excluidos el piloto y los casos de la auditoría de desarrollo. No se muestrea: es un censo, así que no hay probabilidades de inclusión que registrar.
 >
-> Coste de la recomendada: revisar intervalos numéricos en ~1.000 problemas. Para S_R2L basta revisar los enteros de ≥4 dígitos, no todo el enunciado.
+> - Cota superior ≈ 1.027 problemas; tras revisión, previsiblemente 600–900.
+> - La revisión humana se limita a los enteros de ≥4 dígitos de cada enunciado: confirmar que son cantidades enteras y no fechas, identificadores, códigos ni partes de otra notación.
+> - Se registra el origen (train/test) de cada problema.
+>
+> Justificación: el contraste es intra-problema, así que una posible contaminación por entrenamiento afecta a ambos brazos por igual. La memorización podría comprimir el efecto; por eso §6.5 preregistra un análisis solo con prueba y la interacción brazo × origen.
+>
+> Alternativa descartada: solo prueba, con ~89 pares por modelo, que solo detectaría efectos de ≥11 puntos (§7). Un nulo sería casi no informativo.
 
 H2 usa los problemas de la muestra A donde N es aplicable. Si son muy pocos (cota: 88 + 31 contando años), se amplían con los elegibles de la muestra B bajo la misma regla.
 
@@ -112,12 +122,12 @@ Ninguna exclusión se basa en resultados de los modelos.
 
 **Resultado primario.** `correct` ∈ {1, 0} por (problema, condición, modelo), según el verificador (`src/evaluation/`). Codificación primaria estricta: `incorrect` e `indeterminate` = 0.
 
-> **DECISIÓN PENDIENTE 2 — tratamiento de `indeterminate`.**
+> **DECISIÓN 2 (2026-11-23): codificación estricta en el análisis primario.**
 >
-> - **(Recomendada) Estricta en el análisis primario.** Seguir el formato `<final>` forma parte de la tarea. Sensibilidad: excluir `indeterminate` (análisis entre pares completos).
-> - **Excluir en el primario.** Más cercano a «razonamiento», pero condicionado a una variable posterior al tratamiento: si una condición rompe la extracción, excluirla sesga la comparación.
+> `indeterminate` cuenta como 0. Seguir el formato `<final>` forma parte de la tarea, y excluir respuestas según una variable posterior al tratamiento sesgaría la comparación si una condición afecta a la extracción.
 >
-> En ambos casos se informa la tasa de `indeterminate` por condición y modelo. Una diferencia > 5 puntos entre brazos se señala como posible efecto de formato sobre la extracción.
+> - Sensibilidad (§6.5): excluir `indeterminate`, analizando solo pares completos.
+> - Se informa la tasa de `indeterminate` por condición y modelo. Una diferencia > 5 puntos entre brazos se señala como posible efecto de formato sobre la extracción.
 
 **Covariables (de `tokenization_v1`):** número de enteros, dígitos, enteros de ≥4 dígitos, tokens del problema, `straddling_tokens`, dígitos fuera de enteros aprobados; dataset; nivel y materia MATH; origen train/test.
 
@@ -153,6 +163,16 @@ H3 y H4, como H1 y H2. H5: término brazo × modelo en la logística condicional
 - **Secundarias {H3–H6}:** Benjamini-Hochberg, FDR = 0,05.
 - **Descriptivas y exploratorias:** intervalos sin corrección, etiquetados como tales.
 
+### 6.5 Análisis de sensibilidad (preregistrados, sin corrección de multiplicidad)
+
+Se informan junto al análisis primario. No sustituyen su conclusión; una discrepancia se discute explícitamente.
+
+1. H1 y H2 excluyendo `indeterminate` (pares completos).
+2. H1 solo con problemas de prueba (GSM8K test y MATH-500).
+3. H1 con el término brazo × origen (train/test). Una interacción indicaría que la memorización modula el efecto.
+4. Cotas de peor y mejor caso si los fallos superan el 2 % (§9).
+5. H1 y H2 sin los modelos que hayan cambiado a `bfloat16` (§10.1), si alguno lo hizo.
+
 ## 7. Potencia
 
 `scripts/power_paired.py` (aproximación de Connor, 1987, para pares binarios) calcula el efecto mínimo detectable con potencia 80 %, bilateral, en puntos porcentuales de exactitud por modelo. `p_d` es la proporción de pares discordantes (un brazo acierta y el otro no). Es desconocida: el piloto no la estima con precisión y no se usará para ello; 0,10–0,20 es un rango plausible para perturbaciones de formato.
@@ -171,13 +191,25 @@ H3 y H4, como H1 y H2. H5: término brazo × modelo en la logística condicional
 
 Agrupar los dos modelos de bloques reduce el MDE, pero menos de lo que sugiere duplicar n, porque comparten problemas. El bootstrap por conglomerados lo tiene en cuenta.
 
-> **DECISIÓN PENDIENTE 3 — efecto mínimo de interés y potencia.** Recomendación: potencia 80 % para 5 puntos con p_d = 0,15 y α = 0,025, lo que exige **≥ ~600 pares por modelo** en la muestra B. Solo es alcanzable con la opción recomendada de la decisión 1.
+> **DECISIÓN 3 (2026-11-23): objetivo de 5 puntos con potencia 80 %, p_d = 0,15 y α = 0,025.**
+>
+> Exige **≥ ~600 pares por modelo** en la muestra B, alcanzable con la decisión 1.
+>
+> **Regla de tamaño alcanzado.** La muestra B es el censo completo tras la revisión, sea cual sea su tamaño. Si queda por debajo de 600 pares por modelo:
+>
+> - no se añaden problemas de otras fuentes ni se relajan los criterios de elegibilidad;
+> - se informa el MDE alcanzado con `scripts/power_paired.py`, calculado con el n real y p_d = 0,15, antes de ver resultados;
+> - un resultado nulo se interpreta solo mediante el análisis de equivalencia (§8).
+>
+> La revisión y la congelación del censo terminan antes de cualquier generación de la muestra B.
 
 ## 8. Equivalencia
 
 Un resultado no significativo no se interpreta como ausencia de efecto. Se declara equivalencia solo si el IC al 90 % (TOST, α = 0,05 por lado) queda dentro de ±margen.
 
-> **DECISIÓN PENDIENTE 4 — margen de equivalencia.** Recomendación: **±5 puntos** de exactitud para H1 y para la interacción de H2. Es un juicio sustantivo que debe defender el investigador, no una consecuencia de la potencia: la pregunta es por debajo de qué diferencia un cambio de segmentación no importaría para evaluar o usar estos modelos. Un margen mayor haría la equivalencia demasiado fácil de declarar; uno menor exigiría muestras inalcanzables (§7).
+> **DECISIÓN 4 (2026-11-23): margen de ±5 puntos de exactitud** para H1 (por modelo y agrupado) y para la interacción de H2.
+>
+> Es un juicio sustantivo, no una consecuencia de la potencia: por debajo de 5 puntos, un cambio de segmentación no se considera relevante para evaluar o usar estos modelos. Un margen mayor haría la equivalencia demasiado fácil de declarar; uno menor exigiría muestras inalcanzables (§7). El investigador debe poder defender este juicio ante el comité.
 
 ## 9. Datos faltantes y fallos
 
@@ -207,7 +239,7 @@ Se ejecutan sobre el piloto o datos de desarrollo y no tocan las muestras A y B:
 
 Antes de cualquier generación de las muestras A o B:
 
-1. Resolver las decisiones pendientes 1–4 y pasar este documento a v1.0.
+1. ~~Resolver las decisiones pendientes 1–4 y pasar este documento a v1.0.~~ Hecho el 2026-11-23.
 2. Implementar y probar el código de análisis (§6, §10.3).
 3. Poner `protocol_frozen=true` en las configuraciones y registrar el SHA-256 de este documento junto con el del código de análisis.
 4. Etiquetar el commit (`protocol-v1`).
