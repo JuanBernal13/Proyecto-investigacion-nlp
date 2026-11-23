@@ -6,8 +6,7 @@ __pycache__/
 
 # Repositorio público: no publicar enunciados ni respuestas de conjuntos de prueba ni salidas sobre ellos.
 # Se regeneran localmente desde fuentes fijadas por hash (configs/study.json); compartir por almacenamiento privado.
-fuentes/GSM8K_test.jsonl
-fuentes/MATH_test.jsonl
+fuentes_test/
 data/study/generated/
 experiments/
 results/study/

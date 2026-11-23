@@ -1,6 +1,7 @@
 """Descarga las fuentes de prueba (GSM8K test, MATH-500) en las revisiones fijadas y verifica su SHA-256.
 
-No se guardan en el repositorio (es público). Las de entrenamiento ya están en fuentes/.
+No se guardan en el repositorio (es público): van a fuentes_test/, fuera de fuentes/, cuyo contenido
+está fijado por hash en conditions_v1. Las de entrenamiento ya están en fuentes/.
 
   python scripts/fetch_sources.py           # descarga lo que falte y verifica todo
   python scripts/fetch_sources.py --check   # solo verifica

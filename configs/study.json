@@ -7,10 +7,10 @@
                     "sha256": "17f347dc51477c50d4efb83959dbb7c56297aba886e5544ee2aaed3024813465", "committed": true},
     "MATH_train": {"dataset": "MATH", "split": "train", "path": "fuentes/MATH_train.jsonl", "size": 12000,
                    "sha256": "90d96daeac3fe343ebb1e22ce93dd99690f75983e957f88de42f87cffe1e8076", "committed": true},
-    "GSM8K_test": {"dataset": "GSM8K", "split": "test", "path": "fuentes/GSM8K_test.jsonl", "size": 1319,
+    "GSM8K_test": {"dataset": "GSM8K", "split": "test", "path": "fuentes_test/GSM8K_test.jsonl", "size": 1319,
                    "sha256": "3730d312f6e3440559ace48831e51066acaca737f6eabec99bccb9e4b3c39d14", "committed": false,
                    "url": "https://raw.githubusercontent.com/openai/grade-school-math/3101c7d5072418e28b9008a6636bde82a006892c/grade_school_math/data/test.jsonl"},
-    "MATH_test": {"dataset": "MATH", "split": "test", "path": "fuentes/MATH_test.jsonl", "size": 500,
+    "MATH_test": {"dataset": "MATH", "split": "test", "path": "fuentes_test/MATH_test.jsonl", "size": 500,
                   "sha256": "35dc41080a3680858b27fa7e0533d2d547825316fc5dafe5d316f4ccc5a06132", "committed": false,
                   "url": "https://media.githubusercontent.com/media/openai/prm800k/7ecc794703b2877f63226f2477a49b34f9b25163/prm800k/math_splits/test.jsonl"}
   },

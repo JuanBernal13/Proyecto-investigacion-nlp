@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "timestamp_utc": "2026-11-23T08:57:51.430768+00:00",
+  "timestamp_utc": "2026-11-23T09:02:21.601181+00:00",
   "summary": {
     "frame": {
       "GSM8K_train": 7439,
@@ -63,7 +63,7 @@
     "scripts/select_samples.py": "27778acdf835b3d3d126a84b46eac14a816be8e433e20a6c5f78b3718f4e7b83",
     "src/study/sampling.py": "872013599b17a23855234cbd95126586c9eb9862a8f6d1ec551d0b3edc3d51d5",
     "src/study/sources.py": "ed6ae4ad19ca52e97e9c77c36d05f48536e20fa189a75b65fe32b07412664943",
-    "configs/study.json": "380e522053d0a8e8ed206c2c2ff9a3ca00cfdb71b8ccd77dec4dbb7422e5e926",
+    "configs/study.json": "76494f3e4e70e9cd6ec2c6dc05259b4a7a0a140f3b1db38aa16fbf6bbc34734f",
     "salida/pilot_40_prompts.jsonl": "2cc75caebe3277784b1158dbfe1ab0bb1dd31d7e4c6b2e07a59370a1fe47a1fa"
   },
   "output_hashes": {
