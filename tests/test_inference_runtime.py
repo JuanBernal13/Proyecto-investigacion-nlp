@@ -120,6 +120,7 @@ def test_offline_load_and_prompt_do_not_include_reference(tiny_model: dict[str, 
     def capture_template(chat: Any, **kwargs: Any) -> Any:
         messages.extend(chat)
         assert kwargs['truncation'] is False and kwargs['add_generation_prompt'] is True
+        assert kwargs['date_string'] == config['chat_template_kwargs']['date_string']
         return original_template(chat, **kwargs)
 
     monkeypatch.setattr(backend.tokenizer, 'apply_chat_template', capture_template)
@@ -128,6 +129,21 @@ def test_offline_load_and_prompt_do_not_include_reference(tiny_model: dict[str, 
         assert messages == [{'role': 'user', 'content': config['prompt'] + '2 + 3'}]
         assert calls[0]['local_files_only'] is True and calls[0]['trust_remote_code'] is False
         assert calls[0]['revision'] == tiny_model['revision']
+    finally:
+        backend.close()
+
+
+def test_template_date_is_fixed_not_today(tiny_model: dict[str, str]) -> None:
+    config = small_config()
+    backend = TransformersBackend(tiny_model, config)
+    try:
+        # Misma lógica de fecha que la plantilla oficial de Llama 3.2.
+        backend.tokenizer.chat_template = (
+            "{% if not date_string is defined %}{% set date_string = strftime_now('%d %b %Y') %}{% endif %}"
+            "{{ date_string }}|{% for m in messages %}{{ m['content'] }}{% endfor %}")
+        rendered = backend.tokenizer.apply_chat_template(
+            [{'role': 'user', 'content': 'x'}], tokenize=False, **config['chat_template_kwargs'])
+        assert rendered == '26 Jul 2024|x'
     finally:
         backend.close()
 

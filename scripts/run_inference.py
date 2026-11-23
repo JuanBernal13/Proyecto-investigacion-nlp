@@ -16,10 +16,14 @@ from src.inference import TransformersBackend, execute, exclusive_lock, resolve_
 from src.transformations.core import require  # noqa: E402
 from prepare_pilot_conditions import read_jsonl, sha256, verify_artifacts, write_json  # noqa: E402
 
+SEGMENTATIONS = {'single_digit', 'left_to_right_chunks_of_3'}
+
 
 def load_config(root: Path) -> tuple[dict[str, Any], list[dict[str, str]]]:
     config = json.loads((root / 'configs/inference.json').read_text(encoding='utf-8'))
-    env = json.loads((root / 'configs/environment.json').read_text(encoding='utf-8'))
+    registry = json.loads((root / 'configs/models.json').read_text(encoding='utf-8'))
+    require(registry['schema_version'] == 1 and registry['protocol_frozen'] is False,
+            'Registro de modelos incompatible')
     require(config['schema_version'] == 1 and config['protocol_frozen'] is False,
             'Configuración incompatible; este motor corresponde al piloto sin congelar')
     require(config['do_sample'] is False and config['batch_size'] == 1
@@ -31,12 +35,27 @@ def load_config(root: Path) -> tuple[dict[str, Any], list[dict[str, str]]]:
             and type(config['seed']) is int and 0 <= config['seed'] < 2**32
             and isinstance(config['prompt'], str) and '<final>' in config['prompt']
             and '</final>' in config['prompt'], 'Límites, semilla o prompt inválidos')
-    require({m['id'] for m in env['models']} ==
-            {'Qwen/Qwen2.5-1.5B-Instruct', 'HuggingFaceTB/SmolLM2-1.7B-Instruct'}
-            and all(re.fullmatch('[0-9a-f]{40}', m['revision']) for m in env['models']),
+    # La plantilla de Llama 3.2 inserta la fecha de hoy si no se fija: entradas distintas cada día.
+    kwargs = config['chat_template_kwargs']
+    require(isinstance(kwargs, dict) and kwargs.get('date_string')
+            and all(isinstance(k, str) and isinstance(v, str) for k, v in kwargs.items()),
+            'chat_template_kwargs debe fijar date_string y solo contener texto')
+    models = registry['models']
+    require(isinstance(models, list) and models
+            and len({m['id'] for m in models}) == len(models)
+            and all(re.fullmatch('[0-9a-f]{40}', m['revision']) for m in models),
             'Modelos sin revisiones exactas válidas')
+    # Sin variación en la segmentación numérica entre modelos, la pregunta no es identificable.
+    require(all(m.get('number_segmentation') in SEGMENTATIONS for m in models)
+            and len({m['number_segmentation'] for m in models}) >= 2,
+            'Los modelos deben declarar segmentaciones numéricas conocidas y distintas')
     resolve_device(config['device'])
-    return config, env['models']
+    return config, models
+
+
+def model_ids(root: Path) -> list[str]:
+    registry = json.loads((root / 'configs/models.json').read_text(encoding='utf-8'))
+    return [m['id'] for m in registry['models']]
 
 
 def prepare_plan(root: Path, config: dict[str, Any]) -> tuple[list[dict[str, Any]], dict[str, str]]:
@@ -51,7 +70,7 @@ def prepare_plan(root: Path, config: dict[str, Any]) -> tuple[list[dict[str, Any
              for row in inputs]
     paths = [directory / name for name in ('manifest.json', 'condition_inputs.jsonl', 'transformation_audit.jsonl')]
     paths += [root / name for name in (
-        'configs/inference.json', 'configs/environment.json', 'scripts/run_inference.py',
+        'configs/inference.json', 'configs/environment.json', 'configs/models.json', 'scripts/run_inference.py',
         'requirements.txt', 'requirements.lock.txt',
         'src/inference/__init__.py', 'src/inference/engine.py', 'src/inference/runtime.py')]
     return tasks, {str(p.relative_to(root)).replace('\\', '/'): sha256(p) for p in paths}
@@ -91,7 +110,7 @@ def main() -> int:
     action = parser.add_mutually_exclusive_group(required=True)
     action.add_argument('--check', action='store_true', help='Solo inspección; sin red ni generaciones')
     action.add_argument('--execute', action='store_true', help='Ejecutar inferencia cuando el protocolo esté aprobado')
-    parser.add_argument('--model', choices=['Qwen/Qwen2.5-1.5B-Instruct', 'HuggingFaceTB/SmolLM2-1.7B-Instruct'])
+    parser.add_argument('--model', choices=model_ids(ROOT))
     parser.add_argument('--output-dir', type=Path, help='Directorio nuevo o, con --resume, ejecución existente')
     parser.add_argument('--resume', action='store_true')
     parser.add_argument('--limit', type=int, default=1, help='Máximo de tareas nuevas en esta invocación; por defecto 1')

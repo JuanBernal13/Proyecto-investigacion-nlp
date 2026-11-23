@@ -8,7 +8,7 @@ Investigación sobre cómo la presentación de problemas matemáticos, su tokeni
 
 > ¿Cómo se relacionan las características de tokenización de los enunciados matemáticos con los errores de un LLM, y cuánto cambia su exactitud al modificar de forma controlada la presentación del mismo problema?
 
-Se miden segmentación de números, consumo de tokens, exactitud, sensibilidad al formato, tipos de error, latencia y memoria GPU, comparando dos modelos preentrenados sin fine-tuning ni APIs comerciales.
+Se miden segmentación de números, consumo de tokens, exactitud, sensibilidad al formato, tipos de error, latencia y memoria GPU, comparando cuatro modelos preentrenados sin fine-tuning ni APIs comerciales, elegidos para que la segmentación de números varíe entre ellos.
 
 Las transformaciones también alteran la familiaridad de la notación: **el diseño no identifica un efecto causal exclusivo del tokenizador**.
 
@@ -40,16 +40,48 @@ B, N y D usan los mismos números y delimitadores. W no se aplica sobre B/N/D. N
 | MATH | 10 | 2 | 1 | 2 | 10 |
 | **Total aplicable** | **40** | **32** | **12** | **31** | **40** |
 
-Se conservan 200 variantes: 155 aplicables y 45 no aplicables, que no cuentan como aciertos ni errores. El piloto requiere hasta 310 generaciones entre los dos modelos. Los controles recuperaron los 94 valores aprobados en B/N/D y 1.416 espacios duplicados en W; son conteos de transformación, no de desempeño.
+Se conservan 200 variantes: 155 aplicables y 45 no aplicables, que no cuentan como aciertos ni errores. El piloto requiere hasta 620 generaciones entre los cuatro modelos. Los controles recuperaron los 94 valores aprobados en B/N/D y 1.416 espacios duplicados en W; son conteos de transformación, no de desempeño.
 
 ## Modelos
 
-| Modelo | Revisión | Estado |
-|---|---|---|
-| `Qwen/Qwen2.5-1.5B-Instruct` | `989aa7980e4cf806f80c7fef2b1adb7bc71aa306` | pesos no descargados |
-| `HuggingFaceTB/SmolLM2-1.7B-Instruct` | `31b70e2e869a7173562077fd711b654946d38674` | pesos no descargados |
+| Modelo | Revisión | Segmentación de números | Estado |
+|---|---|---|---|
+| `Qwen/Qwen2.5-1.5B-Instruct` | `989aa7980e4cf806f80c7fef2b1adb7bc71aa306` | un token por dígito | pesos no descargados |
+| `HuggingFaceTB/SmolLM2-1.7B-Instruct` | `31b70e2e869a7173562077fd711b654946d38674` | un token por dígito | pesos no descargados |
+| `allenai/OLMo-2-0425-1B-Instruct` | `48d788eca847d4d7548f375ad03d3c9312f6139e` | bloques de hasta 3 dígitos, de izquierda a derecha | pesos no descargados (~3 GB) |
+| `meta-llama/Llama-3.2-1B-Instruct` | `9213176726f574b556790deb65791e0c5aa438b6` | bloques de hasta 3 dígitos, de izquierda a derecha | pesos no descargados (~2,5 GB); acceso restringido |
 
-Configuración en `configs/inference.json`: pesos congelados, `do_sample=false`, lote de uno, `max_new_tokens=1024`, contexto de `4096`, plantilla de chat oficial, `float16` en GPU y `float32` en CPU, atención `eager`, un modelo a la vez y sin truncamiento silencioso.
+Segmentación verificada con el `tokenizer.json` de cada revisión. Con Qwen2.5 y SmolLM2, B, N y D producen exactamente la misma secuencia de tokens de dígitos en los 40 problemas del piloto: N y D solo añaden comas o espacios, así que en esos modelos miden sensibilidad al formato, no a la segmentación. OLMo-2 y Llama-3.2 cambian la segmentación entre condiciones:
+
+| Condición | Texto | OLMo-2 / Llama-3.2 | Qwen2.5 / SmolLM2 |
+|---|---|---|---|
+| B | `12345` | `123│45` (desalineado con las unidades de mil) | `1│2│3│4│5` |
+| N | `12,345` | `12│,│345` (alineado) | `1│2│,│3│4│5` |
+| D | `1 2 3 4 5` | `1│ │2│ │3│ │4│ │5` | igual |
+
+Papel de cada modelo en el diseño (las diferencias entre modelos confunden tokenizador con arquitectura, datos, tamaño y ajuste, así que no se usan como evidencia de segmentación):
+
+1. **Evidencia principal — segmentación forzada (pendiente de implementar) en OLMo-2 y Llama-3.2.** El mismo texto se entrega con distintas secuencias de tokens: `12345` como `123│45` (canónica), `12│345` (alineada con los miles) o `1│2│3│4│5`. Ambos vocabularios contienen los 1.110 bloques de 1 a 3 dígitos y `decode` devuelve el texto idéntico, así que solo cambia la segmentación: mismo modelo, mismos pesos y misma notación. Las segmentaciones no canónicas son raras en entrenamiento; comparar los tres brazos permite separar alineación posicional de rareza, pero no eliminarla. Dos modelos con vocabularios distintos (~78 % compartido) y datos distintos permiten replicar el efecto.
+2. **Controles negativos — Qwen2.5 y SmolLM2.** Solo tienen tokens de un dígito, así que B, N y D no pueden cambiar su segmentación: cualquier efecto de N o D en ellos es de formato. Si muestran el mismo efecto de N que OLMo-2 y Llama-3.2, la explicación por tokenización queda refutada. Dos controles permiten comprobar si el efecto de formato es similar entre modelos, condición para restarlo. Comparar efectos en escala log-odds: los niveles de exactitud difieren.
+3. **Solo descriptivo — exactitud entre modelos.** Nunca se interpreta como efecto del tokenizador.
+
+OLMo-2 también publica sus datos de entrenamiento, lo que permite comprobar la contaminación directamente.
+
+Los modelos se definen en `configs/models.json`. La lista `models` de `configs/environment.json` queda congelada en los dos modelos originales porque ese archivo forma parte de los hashes de `conditions_v1`; `scripts/diagnose.py` (también incluido en esos hashes) solo inspecciona esos dos. `run_inference.py --check` sí informa sobre los cuatro.
+
+Configuración en `configs/inference.json`: pesos congelados, `do_sample=false`, lote de uno, `max_new_tokens=1024`, contexto de `4096`, plantilla de chat oficial, `float16` en GPU y `float32` en CPU, atención `eager`, un modelo a la vez y sin truncamiento silencioso. `chat_template_kwargs` fija `date_string="26 Jul 2024"`: la plantilla de Llama 3.2 inserta la fecha del día si no se fija, lo que cambiaría los tokens de entrada entre días y rompería la reanudación y la reproducibilidad. Las plantillas que no usan esa variable la ignoran.
+
+### Modelo a explorar: Phi-4-mini
+
+`microsoft/Phi-4-mini-instruct` (revisión candidata `cfbefacb99257ffa30c83adab238a50856ac3083`, licencia MIT, sin acceso restringido) admite el mismo experimento de segmentación forzada: separa números en bloques de hasta 3 dígitos de izquierda a derecha y su vocabulario contiene los 1.110 bloques de 1 a 3 dígitos, incluidos los ceros iniciales (verificado el 2026-11-22 con su `tokenizer.json`).
+
+Interés: es el candidato con el vocabulario más distinto (≈200 000 tokens; solo ~40 % compartido con OLMo-2 y ~46 % con Llama 3.2), de modo que sería la prueba más fuerte de que un efecto de segmentación no depende de un vocabulario concreto. No se incluye por ahora porque:
+
+- **Tamaño:** 3,8 B parámetros, ≈7,7 GB de pesos en `float16` más caché; la VRAM disponible no está documentada.
+- **Techo de exactitud:** Microsoft informa ≈88 % en GSM8K, frente a ≈44 % de Llama-3.2-1B. Cerca del techo, un cambio de formato apenas puede mover la exactitud y los efectos se subestiman; si se incluye, comparar en escala log-odds y por estratos de dificultad.
+- **Tamaño distinto:** rompe la comparación entre modelos de ~1–1,5 B parámetros.
+
+Candidatos descartados en la misma revisión: StableLM-2-1.6B-chat (tiene tokens de varios dígitos, pero su preprocesado separa siempre dígitos, así que nunca se entrenaron: forzarlos daría entradas no vistas), Granite-3.3-2B y Ministral-8B (un dígito por token), SmolLM3-3B (mismo conjunto de tokens que Llama 3.2: no aporta un vocabulario nuevo) y gpt-oss-20b (demasiado grande y con formato de razonamiento propio).
 
 ## Verificación
 
@@ -74,7 +106,7 @@ Inferencia y evaluación usan diarios SQLite separados, escritura incremental y 
 - `src/transformations/`, `src/inference/`, `src/evaluation/`: implementación.
 - `scripts/`: diagnóstico, validación, preparación de condiciones, inferencia y evaluación.
 - `tests/`: 163 pruebas registradas.
-- `configs/`: cinco archivos de configuración.
+- `configs/`: seis archivos de configuración.
 
 ## Qué falta
 
@@ -88,7 +120,7 @@ Inferencia y evaluación usan diarios SQLite separados, escritura incremental y 
 8. Auditar respuestas reales con el verificador.
 9. Documentar ajustes y congelar el protocolo.
 10. Seleccionar 600 problemas y registrar probabilidades de inclusión.
-11. Ejecutar el experimento final, hasta 6.000 generaciones.
+11. Ejecutar el experimento final, hasta 12.000 generaciones (600 problemas × 5 condiciones × 4 modelos), más los brazos de segmentación forzada.
 12. Análisis estadístico, revisión de errores e informe reproducible.
 
 ## Cómo ejecutar
@@ -124,14 +156,14 @@ python scripts/run_inference.py --execute --model Qwen/Qwen2.5-1.5B-Instruct --o
 python scripts/evaluate_results.py --evaluate --input-db experiments/qwen_pilot_v1/results.sqlite3 --output-dir results/qwen_pilot_eval_v1
 ```
 
-SmolLM2 usa otro directorio. Sin pesos locales los comandos fallan de forma explícita; `--allow-download` habilita varios gigabytes de descarga.
+Cada modelo usa su propio directorio. Llama-3.2 es de acceso restringido: aceptar la licencia en https://huggingface.co/meta-llama/Llama-3.2-1B-Instruct e iniciar sesión (`hf auth login`, en una terminal interactiva) antes de usar `--allow-download`. Sin pesos locales los comandos fallan de forma explícita; `--allow-download` habilita varios gigabytes de descarga.
 
 **No ejecutar `generar_piloto_40.py` sobre la muestra existente:** puede sobrescribirla.
 
 ## Estructura
 
 ```text
-configs/        configuración de entorno, revisión, transformaciones, inferencia y evaluación
+configs/        configuración de entorno, modelos, revisión, transformaciones, inferencia y evaluación
 fuentes/        datos públicos de desarrollo
 salida/         piloto original, con referencias separadas
 data/processed/ anotaciones y variantes generadas

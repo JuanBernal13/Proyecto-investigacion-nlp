@@ -80,6 +80,8 @@ class TransformersBackend:
         encoded = self.tokenizer.apply_chat_template(
             [{'role': 'user', 'content': message}], tokenize=True, add_generation_prompt=True,
             return_tensors='pt', return_dict=True, truncation=False,
+            # Variables fijas de plantilla (p. ej. date_string): sin ellas Llama 3.2 usa la fecha del día.
+            **self.config['chat_template_kwargs'],
         )
         ids = encoded['input_ids'][0].tolist()
         base = {'input_tokens': len(ids), 'input_token_ids': ids,
