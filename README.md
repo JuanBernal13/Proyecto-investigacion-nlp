@@ -40,7 +40,29 @@ B, N y D usan los mismos números y delimitadores. W no se aplica sobre B/N/D. N
 | MATH | 10 | 2 | 1 | 2 | 10 |
 | **Total aplicable** | **40** | **32** | **12** | **31** | **40** |
 
-Se conservan 200 variantes: 155 aplicables y 45 no aplicables, que no cuentan como aciertos ni errores. El piloto requiere hasta 620 generaciones entre los cuatro modelos. Los controles recuperaron los 94 valores aprobados en B/N/D y 1.416 espacios duplicados en W; son conteos de transformación, no de desempeño.
+Se conservan 200 variantes: 155 aplicables y 45 no aplicables, que no cuentan como aciertos ni errores. El piloto requiere hasta 620 generaciones textuales entre los cuatro modelos, más 86 de segmentación forzada (43 por modelo de bloques): 706 en total. Los controles recuperaron los 94 valores aprobados en B/N/D y 1.416 espacios duplicados en W; son conteos de transformación, no de desempeño.
+
+### Brazos de segmentación forzada (S_R2L, S_1D)
+
+Solo para OLMo-2 y Llama-3.2. El texto es **idéntico al de O**, carácter por carácter; lo único que cambia son los tokens con que se entregan al modelo los enteros aprobados en B (los mismos 94 valores verificados):
+
+| ID | Esquema | `12345` | Tokens frente a O | Qué aísla |
+|---|---|---|---|---|
+| O | canónico, de izquierda a derecha | `123│45` | — | referencia |
+| S_R2L | de derecha a izquierda, alineado con los miles | `12│345` | **los mismos** | alineación posicional con número de tokens y texto constantes |
+| S_1D | un token por dígito | `1│2│3│4│5` | más | segmentación de un dígito, como en Qwen2.5/SmolLM2 |
+
+Funcionamiento (`src/segmentation/`, `force_prompt` en `src/inference/runtime.py`): se renderiza la plantilla, se codifica con offsets y se exige que reproduzca exactamente los tokens de la plantilla; se sustituyen solo los tokens que cubren cada entero aprobado, tras comprobar que su segmentación canónica es L2R y que lo delimitan exactamente. Se exige que `decode` del prompt forzado sea idéntico al canónico. Cada resultado guarda `input_token_ids`, `canonical_input_token_ids`, `segmentation_scheme` y `forced_spans`. Los demás números (fechas, decimales, protegidos) conservan la tokenización canónica.
+
+Un brazo es aplicable si cambia al menos un entero: S_R2L exige un entero de ≥4 dígitos cuya longitud no sea múltiplo de 3 (`123456` es igual en ambos sentidos); S_1D, uno de ≥2 dígitos. Piloto, por modelo:
+
+| Dataset | S_R2L | S_1D |
+|---|---:|---:|
+| GSM8K | 11 | 29 |
+| MATH | 1 | 2 |
+| **Total aplicable** | **12** | **31** |
+
+Doce casos S_R2L sirven para validar el código, no para estimar el efecto: la muestra final debe seleccionar deliberadamente enteros de ≥4 dígitos con longitud no múltiplo de 3. Las segmentaciones no canónicas son poco frecuentes en entrenamiento: S_R2L mezcla alineación con rareza; S_1D es también no canónica y ayuda a separar ambas, sin eliminar la confusión.
 
 ## Modelos
 
@@ -61,7 +83,7 @@ Segmentación verificada con el `tokenizer.json` de cada revisión. Con Qwen2.5 
 
 Papel de cada modelo en el diseño (las diferencias entre modelos confunden tokenizador con arquitectura, datos, tamaño y ajuste, así que no se usan como evidencia de segmentación):
 
-1. **Evidencia principal — segmentación forzada (pendiente de implementar) en OLMo-2 y Llama-3.2.** El mismo texto se entrega con distintas secuencias de tokens: `12345` como `123│45` (canónica), `12│345` (alineada con los miles) o `1│2│3│4│5`. Ambos vocabularios contienen los 1.110 bloques de 1 a 3 dígitos y `decode` devuelve el texto idéntico, así que solo cambia la segmentación: mismo modelo, mismos pesos y misma notación. Las segmentaciones no canónicas son raras en entrenamiento; comparar los tres brazos permite separar alineación posicional de rareza, pero no eliminarla. Dos modelos con vocabularios distintos (~78 % compartido) y datos distintos permiten replicar el efecto.
+1. **Evidencia principal — segmentación forzada en OLMo-2 y Llama-3.2 (ver «Brazos de segmentación forzada»).** El mismo texto se entrega con distintas secuencias de tokens: `12345` como `123│45` (canónica), `12│345` (alineada con los miles) o `1│2│3│4│5`. Ambos vocabularios contienen los 1.110 bloques de 1 a 3 dígitos y `decode` devuelve el texto idéntico, así que solo cambia la segmentación: mismo modelo, mismos pesos y misma notación. Las segmentaciones no canónicas son raras en entrenamiento; comparar los tres brazos permite separar alineación posicional de rareza, pero no eliminarla. Dos modelos con vocabularios distintos (~78 % compartido) y datos distintos permiten replicar el efecto.
 2. **Controles negativos — Qwen2.5 y SmolLM2.** Solo tienen tokens de un dígito, así que B, N y D no pueden cambiar su segmentación: cualquier efecto de N o D en ellos es de formato. Si muestran el mismo efecto de N que OLMo-2 y Llama-3.2, la explicación por tokenización queda refutada. Dos controles permiten comprobar si el efecto de formato es similar entre modelos, condición para restarlo. Comparar efectos en escala log-odds: los niveles de exactitud difieren.
 3. **Solo descriptivo — exactitud entre modelos.** Nunca se interpreta como efecto del tokenizador.
 
@@ -103,16 +125,16 @@ Inferencia y evaluación usan diarios SQLite separados, escritura incremental y 
 - `data/processed/pilot_40_review_v1.jsonl`: anotación de 192 secuencias de dígitos y espacios.
 - `data/processed/pilot_40_reference_audit_v1.jsonl`: auditoría de las 40 referencias.
 - `data/processed/conditions_v1/`: 200 variantes sin referencias, auditoría y manifiesto con hashes.
-- `src/transformations/`, `src/inference/`, `src/evaluation/`: implementación.
+- `src/transformations/`, `src/inference/`, `src/segmentation/`, `src/evaluation/`: implementación.
 - `scripts/`: diagnóstico, validación, preparación de condiciones, inferencia y evaluación.
-- `tests/`: 163 pruebas registradas.
+- `tests/`: 189 pruebas registradas.
 - `configs/`: seis archivos de configuración.
 
 ## Qué falta
 
 1. Auditoría humana de 50 casos de desarrollo, exigida por la propuesta; hoy no existe.
 2. Adjudicar `GSM8K-train-03515`, ambiguo entre segundos por caja o por pareja.
-3. Ampliar cobertura MATH para N/B y D/B antes de generar.
+3. Ampliar cobertura MATH para N/B y D/B antes de generar, y la de S_R2L (12 casos en el piloto, 1 de MATH).
 4. Cruzar solapamientos con GSM8K test y MATH-500.
 5. Descargar y validar los pesos en la VRAM disponible, un modelo a la vez.
 6. Medir tokenización y ajuste al contexto con los tokenizadores oficiales.
@@ -120,7 +142,7 @@ Inferencia y evaluación usan diarios SQLite separados, escritura incremental y 
 8. Auditar respuestas reales con el verificador.
 9. Documentar ajustes y congelar el protocolo.
 10. Seleccionar 600 problemas y registrar probabilidades de inclusión.
-11. Ejecutar el experimento final, hasta 12.000 generaciones (600 problemas × 5 condiciones × 4 modelos), más los brazos de segmentación forzada.
+11. Ejecutar el experimento final, hasta 12.000 generaciones textuales (600 problemas × 5 condiciones × 4 modelos) más hasta 2.400 de segmentación forzada (600 × 2 brazos × 2 modelos).
 12. Análisis estadístico, revisión de errores e informe reproducible.
 
 ## Cómo ejecutar
@@ -146,6 +168,8 @@ python scripts/evaluate_results.py --check
 python -m pytest tests -q
 ```
 
+Las pruebas con tokenizadores reales (`tests/test_segmentation.py`) se omiten si los tokenizadores no están en la caché local de Hugging Face; para ejecutarlas, descargar solo los archivos del tokenizador de cada revisión fijada (`hf download <modelo> tokenizer.json tokenizer_config.json special_tokens_map.json config.json --revision <revisión>`; Llama-3.2 requiere sesión iniciada). `run_inference.py --check` muestra tareas y aplicables por modelo: 200/155 para Qwen2.5 y SmolLM2, 280/198 para OLMo-2 y Llama-3.2.
+
 `--check` del evaluador contrasta las 40 referencias consigo mismas: detecta incompatibilidades, no mide exactitud. Para guardar otra comprobación, usar un nombre de salida nuevo; la evidencia existente no se sobrescribe.
 
 Con pesos descargados y protocolo aprobado:
@@ -167,7 +191,7 @@ configs/        configuración de entorno, modelos, revisión, transformaciones,
 fuentes/        datos públicos de desarrollo
 salida/         piloto original, con referencias separadas
 data/processed/ anotaciones y variantes generadas
-src/            transformaciones, inferencia y verificación
+src/            transformaciones, segmentación forzada, inferencia y verificación
 scripts/        comandos ejecutables
 tests/          pruebas unitarias y de integración
 ```

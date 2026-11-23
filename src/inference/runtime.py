@@ -10,8 +10,9 @@ from typing import Any
 
 import numpy as np
 import torch
-from transformers import AutoModelForCausalLM, AutoTokenizer
+from transformers import AutoModelForCausalLM, AutoTokenizer, BatchEncoding
 
+from src.segmentation import force
 from src.transformations.core import require
 
 
@@ -20,6 +21,29 @@ def resolve_device(requested: str) -> str:
     if requested == 'cuda':
         require(torch.cuda.is_available(), 'CUDA solicitada pero no disponible')
     return ('cuda' if torch.cuda.is_available() else 'cpu') if requested == 'auto' else requested
+
+
+def force_prompt(tokenizer: Any, config: dict[str, Any], message: str, spec: dict[str, Any],
+                 canonical_ids: list[int]) -> tuple[list[int], dict[str, Any]]:
+    """Mismo texto, otros tokens: solo cambian los enteros aprobados del problema."""
+    def chunk_id(chunk: str) -> int:
+        token_id = tokenizer.convert_tokens_to_ids(chunk)
+        require(isinstance(token_id, int) and token_id != tokenizer.unk_token_id
+                and tokenizer.decode([token_id]) == chunk, f'El vocabulario no tiene un token exacto para {chunk!r}')
+        return token_id
+
+    rendered = tokenizer.apply_chat_template(
+        [{'role': 'user', 'content': message}], tokenize=False, add_generation_prompt=True,
+        **config['chat_template_kwargs'])
+    encoded = tokenizer(rendered, add_special_tokens=False, return_offsets_mapping=True)
+    require(encoded['input_ids'] == canonical_ids, 'Renderizar y codificar no reproduce los tokens de la plantilla')
+    require(rendered.count(message) == 1, 'El mensaje no aparece una única vez en la plantilla')
+    region_start = rendered.index(message) + len(config['prompt'])
+    ids, changes = force(canonical_ids, encoded['offset_mapping'], rendered, region_start,
+                         [tuple(s) for s in spec['spans']], spec['scheme'], chunk_id)
+    require(ids != canonical_ids, 'La segmentación forzada no cambia ningún token')
+    require(tokenizer.decode(ids) == tokenizer.decode(canonical_ids), 'La segmentación forzada altera el texto')
+    return ids, {'segmentation_scheme': spec['scheme'], 'forced_spans': changes}
 
 
 class TransformersBackend:
@@ -84,8 +108,15 @@ class TransformersBackend:
             **self.config['chat_template_kwargs'],
         )
         ids = encoded['input_ids'][0].tolist()
+        forced = {}
+        if task.get('forced_segmentation') is not None:
+            canonical_ids = ids
+            ids, forced = force_prompt(self.tokenizer, self.config, message, task['forced_segmentation'], canonical_ids)
+            encoded = BatchEncoding({'input_ids': torch.tensor([ids], dtype=torch.long),
+                                     'attention_mask': torch.ones((1, len(ids)), dtype=torch.long)})
+            forced['canonical_input_token_ids'] = canonical_ids
         base = {'input_tokens': len(ids), 'input_token_ids': ids,
-                'prompt_sha256': hashlib.sha256(message.encode('utf-8')).hexdigest()}
+                'prompt_sha256': hashlib.sha256(message.encode('utf-8')).hexdigest(), **forced}
         if len(ids) + self.config['max_new_tokens'] > self.config['max_context_tokens']:
             return {**base, 'status': 'context_overflow', 'generation_attempted': False,
                     'reason': 'input_plus_reserved_output_exceeds_total_context'}

@@ -69,7 +69,7 @@ def evaluate_run(source: Path, output: Path, gold: dict[str, dict[str, Any]],
     for variant, payload, status, result in tasks:
         task = json.loads(payload)
         require(task['variant_id'] == variant and task['id'] in gold
-                and task['dataset'] in {'GSM8K', 'MATH'} and task['condition'] in {'O', 'B', 'N', 'D', 'W'}
+                and task['dataset'] in {'GSM8K', 'MATH'} and task['condition'] in {'O', 'B', 'N', 'D', 'W', 'S_R2L', 'S_1D'}
                 and type(task['applicable']) is bool, 'Tarea incompatible con referencias')
         require(task['id'].startswith(task['dataset']+'-'), 'Dataset e identificador inconsistentes')
         require(status in {'generated', 'failed', 'started', 'context_overflow', 'pending', 'not_applicable'},

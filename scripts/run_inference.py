@@ -13,10 +13,13 @@ from typing import Any
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from src.inference import TransformersBackend, execute, exclusive_lock, resolve_device  # noqa: E402
+from src.segmentation import ARMS, approved_spans, changes_segmentation  # noqa: E402
 from src.transformations.core import require  # noqa: E402
 from prepare_pilot_conditions import read_jsonl, sha256, verify_artifacts, write_json  # noqa: E402
 
 SEGMENTATIONS = {'single_digit', 'left_to_right_chunks_of_3'}
+# Solo estos vocabularios tienen bloques de 1 a 3 dígitos para forzar otra segmentación.
+FORCEABLE = {'left_to_right_chunks_of_3'}
 
 
 def load_config(root: Path) -> tuple[dict[str, Any], list[dict[str, str]]]:
@@ -58,7 +61,23 @@ def model_ids(root: Path) -> list[str]:
     return [m['id'] for m in registry['models']]
 
 
-def prepare_plan(root: Path, config: dict[str, Any]) -> tuple[list[dict[str, Any]], dict[str, str]]:
+def forced_segmentation_tasks(inputs: list[dict[str, Any]], audit: dict[str, dict[str, Any]]) -> list[dict[str, Any]]:
+    """Brazos S_*: texto O idéntico, enteros aprobados en B segmentados con otro esquema."""
+    tasks = []
+    for row in (r for r in inputs if r['condition'] == 'O'):
+        spans = approved_spans(audit[f"{row['id']}:B"], row['problem'])
+        for condition, scheme in ARMS.items():
+            applicable = changes_segmentation(row['problem'], spans, scheme)
+            tasks.append({'variant_id': f"{row['id']}:{condition}", 'id': row['id'], 'dataset': row['dataset'],
+                          'condition': condition, 'problem': row['problem'], 'applicable': applicable,
+                          'baseline': 'O', 'non_applicable_reason': None if applicable else 'segmentation_unchanged',
+                          'forced_segmentation': {'scheme': scheme, 'spans': [list(s) for s in spans]}})
+    return tasks
+
+
+def prepare_plan(root: Path, config: dict[str, Any], model: dict[str, str] | None = None,
+                 ) -> tuple[list[dict[str, Any]], dict[str, str]]:
+    """Sin modelo: las 200 variantes textuales. Con un modelo de bloques: además los brazos S_*."""
     directory = root / config['conditions_dir']
     verify_artifacts(root, directory)
     inputs = read_jsonl(directory / 'condition_inputs.jsonl')
@@ -68,11 +87,14 @@ def prepare_plan(root: Path, config: dict[str, Any]) -> tuple[list[dict[str, Any
               'baseline': audit[row['variant_id']]['baseline'],
               'non_applicable_reason': audit[row['variant_id']]['non_applicable_reason']}
              for row in inputs]
+    if model is not None and model['number_segmentation'] in FORCEABLE:
+        tasks += forced_segmentation_tasks(inputs, audit)
     paths = [directory / name for name in ('manifest.json', 'condition_inputs.jsonl', 'transformation_audit.jsonl')]
     paths += [root / name for name in (
         'configs/inference.json', 'configs/environment.json', 'configs/models.json', 'scripts/run_inference.py',
         'requirements.txt', 'requirements.lock.txt',
-        'src/inference/__init__.py', 'src/inference/engine.py', 'src/inference/runtime.py')]
+        'src/inference/__init__.py', 'src/inference/engine.py', 'src/inference/runtime.py',
+        'src/segmentation/__init__.py', 'src/segmentation/core.py')]
     return tasks, {str(p.relative_to(root)).replace('\\', '/'): sha256(p) for p in paths}
 
 
@@ -127,7 +149,9 @@ def main() -> int:
                     '--check no acepta opciones de ejecución')
             result = {'status': 'checked', 'environment': environment,
                       'variants': len(tasks), 'applicable': sum(t['applicable'] for t in tasks),
-                      'models': [cached_model(m) for m in models], 'input_hashes': hashes,
+                      'models': [cached_model(m) | {'tasks': len(plan), 'applicable': sum(t['applicable'] for t in plan)}
+                                 for m in models for plan in [prepare_plan(ROOT, config, m)[0]]],
+                      'input_hashes': hashes,
                       'study_model_generations': 0, 'study_models_validated': False,
                       'protocol_frozen': False, 'experiment_ready': False}
             if args.report:
@@ -137,6 +161,7 @@ def main() -> int:
                     '--execute requiere --model y --output-dir; no acepta --report')
             require(args.limit > 0, '--limit debe ser positivo')
             model = next(m for m in models if m['id'] == args.model)
+            tasks, hashes = prepare_plan(ROOT, config, model)
             identity = {'model': model, 'config': config, 'input_hashes': hashes, 'environment': environment}
             # Bloqueo compartido por todas las ejecuciones de este proyecto: un modelo a la vez.
             with exclusive_lock(ROOT / 'experiments/.inference.lock'):
