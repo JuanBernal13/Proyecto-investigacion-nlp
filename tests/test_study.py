@@ -141,6 +141,13 @@ def test_review_tool_session_on_copy(tmp_path: Path) -> None:
     ctx = tool.Context(ROOT)
     shutil.copy(ctx.path('R1'), tmp_path / 'R1.jsonl')
     ctx.reviews_dir = tmp_path
+    # El archivo commiteado ya está completo; la sesión interactiva se prueba sobre una copia pendiente.
+    rows = tool.read_jsonl(tmp_path / 'R1.jsonl')
+    for row in rows:
+        row['human_review_status'], row['reviewed_at'] = 'pending', None
+    with (tmp_path / 'R1.jsonl').open('w', encoding='utf-8', newline='\n') as stream:
+        for row in rows:
+            stream.write(json.dumps(row, ensure_ascii=False) + '\n')
     inputs, out = iter(['zz', 'p 99 date', '', 'x enunciado incompleto', '', 'q']), []
     result = tool.cmd_review(ctx, 'R1', read=lambda _: next(inputs), write=out.append)
     assert result['completed_now'] == 2 and sum(line.startswith('  !') for line in out) == 2
@@ -204,15 +211,15 @@ def test_protocol_status_and_tamper_detection(tmp_path: Path) -> None:
     assert 'configs/protocol_lock.json' not in files and any(f.startswith('src/analysis/') for f in files)
     directory = tmp_path / 'data/set_A'
     directory.mkdir(parents=True)
-    (directory / 'condition_inputs.jsonl').write_text('{}\n')
-    (tmp_path / 'gold.jsonl').write_text('{}\n')
+    (directory / 'condition_inputs.jsonl').write_bytes(b'{}\n')
+    (tmp_path / 'gold.jsonl').write_bytes(b'{}\n')
     (tmp_path / 'record.json').write_text(json.dumps({'run_id': 'r', 'output_hashes': {}}))
     digest = hashlib.sha256(b'{}\n').hexdigest()
     (directory / 'manifest.json').write_text(json.dumps({
         'schema_version': 3, 'model_generations': 0, 'output_hashes': {'condition_inputs.jsonl': digest},
         'gold_path': 'gold.jsonl', 'gold_sha256': digest, 'prepared_record': 'record.json', 'run_id': 'r', 'study_set': 'A'}))
     assert protocol.verify_study_set(tmp_path, directory)['status'] == 'verified'
-    (directory / 'condition_inputs.jsonl').write_text('{"x": 1}\n')
+    (directory / 'condition_inputs.jsonl').write_bytes(b'{"x": 1}\n')
     with pytest.raises(ValueError, match='alterado'):
         protocol.verify_study_set(tmp_path, directory)
 
