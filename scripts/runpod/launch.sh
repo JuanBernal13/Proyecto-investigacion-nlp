@@ -29,8 +29,7 @@ for model in "${MODELS[@]}"; do
     if [ -d "$REPO/data/study/generated/$PREPARED" ]; then
       mkdir -p "$wt/data/study/generated"; cp -a "$REPO/data/study/generated/$PREPARED" "$wt/data/study/generated/"
     fi
-    [ -d "$REPO/fuentes_test" ] && cp -a "$REPO/fuentes_test" "$wt/"
-    [ -d "$REPO/results/preflight" ] && mkdir -p "$wt/results" && cp -a "$REPO/results/preflight" "$wt/results/"
+    if [ -d "$REPO/fuentes_test" ]; then cp -a "$REPO/fuentes_test" "$wt/"; fi
   fi
   # La copia debe estar en el mismo commit que la principal (el protocolo congelado se comprueba por hashes).
   [ "$(git -C "$wt" rev-parse HEAD)" = "$HEAD" ] || die "$wt está en otro commit que $REPO; si no tiene resultados, bórrala con: git -C $REPO worktree remove --force $wt"
