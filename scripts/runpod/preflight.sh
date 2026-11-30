@@ -10,7 +10,8 @@ for model in $(all_models); do
   out="results/preflight/$(slug "$model").json"
   if [ -f "$out" ]; then say "$model: ya existe $out, se salta"; continue; fi
   say "$model"
-  "$PY" scripts/gpu_preflight.py --model "$model" --allow-download
+  # gpu_preflight.py sale con 2 si el veredicto no es pass: se anota y se sigue con el siguiente modelo.
+  "$PY" scripts/gpu_preflight.py --model "$model" --allow-download || echo "AVISO: $model terminó con código $? (veredicto distinto de pass o error)"
 done
 say "Veredictos"
 "$PY" - <<'EOF'
