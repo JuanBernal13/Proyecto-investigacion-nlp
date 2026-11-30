@@ -143,7 +143,21 @@ def test_plan_sensitivity_and_quality(simulated: tuple[pd.DataFrame, dict[str, A
     bounds = sens['S4_failure_bounds']
     assert bounds['H1:worst']['estimate'] < result['primary']['H1']['estimate'] < bounds['H1:best']['estimate']
     assert sens['S5_without_bf16']['excluded'] == [QWEN]
+    # v1.4: sin extracciones tolerantes en los datos simulados, la sensibilidad 6 coincide con el primario.
+    assert sens['S6_strict_format']['H1']['estimate'] == result['primary']['H1']['estimate']
     assert result['power']['H1_per_model'][OLMO]['pairs'] > 0
+
+
+def test_v13_outcome_zeroes_only_lenient_extractions() -> None:
+    base = {'applicable': 1, 'source_status': 'generated', 'dataset': 'GSM8K', 'condition': 'O'}
+    rows = [{**base, 'id': 'GSM8K-test-00001', 'classification': 'correct', 'extraction': 'final_tag'},
+            {**base, 'id': 'GSM8K-test-00002', 'classification': 'correct', 'extraction': 'last_number_fallback'},
+            {**base, 'id': 'GSM8K-test-00003', 'classification': 'correct', 'extraction': 'last_final_tag'},
+            {**base, 'id': 'GSM8K-test-00004', 'classification': 'incorrect', 'extraction': 'last_number_fallback'},
+            {**base, 'id': 'GSM8K-test-00005', 'classification': 'indeterminate', 'extraction': None}]
+    out = data.records(rows, QWEN, 'digit')
+    assert [r['y_strict'] for r in out] == [1.0, 1.0, 1.0, 0.0, 0.0]
+    assert [r['y_v13'] for r in out] == [1.0, 0.0, 0.0, 0.0, 0.0]
 
 
 def test_s5_not_applicable_when_every_model_uses_bf16() -> None:

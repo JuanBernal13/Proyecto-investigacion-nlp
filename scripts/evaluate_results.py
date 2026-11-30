@@ -111,7 +111,8 @@ def evaluate_run(source: Path, output: Path, gold: dict[str, dict[str, Any]],
             elif status != 'generated':
                 verdict = {'classification': 'indeterminate', 'reason': 'inference_'+status}
             else:
-                verdict = evaluate(task['dataset'], generated['text'], gold[task['id']], config)
+                verdict = evaluate(task['dataset'], generated['text'], gold[task['id']], config,
+                                   truncated=bool(generated.get('reached_token_limit')))
             row = {**{k: task[k] for k in ('id', 'dataset', 'condition', 'applicable')},
                    'source_status': status, 'evaluated_at': utc_now(),
                    'reached_token_limit': generated.get('reached_token_limit')

@@ -132,7 +132,7 @@ Son métricas de entrada, no de desempeño. `--verify-dir` recalcula todo y exig
 | `incorrect` | Discrepancia matemática determinada. |
 | `indeterminate` | Extracción fallida, sintaxis no soportada, timeout u otro impedimento. |
 
-**GSM8K:** referencia del marcador `####`, comparación de racionales exactos sin tolerancia; la predicción requiere `<final>...</final>`.
+**GSM8K:** referencia del marcador `####`, comparación de racionales exactos sin tolerancia. Predicción (plan v1.4): una etiqueta `<final>...</final>`, la última si hay varias o, sin etiqueta y si la respuesta no se cortó, el último número del texto; se admite un `$` inicial. Cada evaluación guarda la regla usada (`extraction`).
 **MATH:** último `<final>...</final>` completo o último `\boxed{...}` completo, con SymPy, parser LaTeX y plazo externo de 10 segundos. No cubre toda la sintaxis MATH.
 
 Inferencia y evaluación usan diarios SQLite separados, escritura incremental y reanudación con identidad verificada. No se sobrescriben resultados ni se repiten intentos inciertos. Un fallo de extracción no demuestra un error de razonamiento.

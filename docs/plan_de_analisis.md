@@ -1,6 +1,6 @@
 # Plan de análisis y preregistro
 
-**Estado:** v1.3 (2026-11-29). Decisiones de diseño resueltas y código de análisis validado; **todavía no congelado**: faltan los pasos 3–4 de §12 (hashes y etiqueta). No existe ninguna generación de las muestras A y B; solo las del preflight en GPU sobre tareas del piloto (§10.1). Nada de este plan se ha ajustado a resultados.
+**Estado:** v1.4 (2026-11-30). Decisiones de diseño resueltas y código de análisis validado; **todavía no congelado**: faltan los pasos 3–4 de §12 (hashes y etiqueta). No existe ninguna generación de las muestras A y B; solo las del preflight y del piloto (§10), que no entran en ningún análisis confirmatorio. Nada de este plan se ha ajustado a resultados.
 
 | Versión | Fecha | Cambio |
 |---|---|---|
@@ -10,6 +10,7 @@
 | v1.1 | 2026-11-23 | W emparejada en tokens con B (`conditions_v2`); antes de cualquier generación. |
 | v1.2 | 2026-11-23 | Implementación de las muestras (§4.2-4.4): marco sin figuras [asy], exclusión por contaminación, definición de la auditoría de desarrollo, conjunto B con O/B/N, regla de variantes repetidas (§6.6), comprobaciones en GPU y piloto previos (§10), congelación por archivo de bloqueo (§12). Antes de cualquier generación. |
 | v1.3 | 2026-11-29 | Precisión `bfloat16` en los cuatro modelos (§10.1) tras el preflight en float16: Qwen2.5 y OLMo-2 dieron salidas degeneradas. La sensibilidad 5 (§6.5) deja de ser aplicable. Detector de salidas degeneradas corregido (un solo carácter repetido). Ejecución en RunPod: RTX 3090 (Community Cloud), Linux, PyTorch 2.6.0+cu126 desde `requirements.txt`. Conjunto preparado `v2` y `tokenization_v4` (mismo contenido; cambian solo los hashes de `configs/models.json`). Antes de cualquier generación de A o B y antes del piloto. |
+| v1.4 | 2026-11-30 | Tras el piloto (§10): extracción de GSM8K más tolerante con el formato (última etiqueta `<final>` completa; sin etiqueta, último número del texto si la respuesta no se cortó por el límite de tokens) y `$` inicial o punto final admitidos (§5). Nueva sensibilidad 6 con las reglas estrictas de v1.3 (§6.5). SmolLM2 responde sin razonamiento: se acepta como comportamiento del modelo y se anota (§10, §11). Antes de cualquier generación de A o B. |
 
 Las decisiones se tomaron antes de existir ninguna generación de los modelos del estudio.
 
@@ -146,6 +147,17 @@ Ninguna exclusión se basa en resultados de los modelos.
 > - Sensibilidad (§6.5): excluir `indeterminate`, analizando solo pares completos.
 > - Se informa la tasa de `indeterminate` por condición y modelo. Una diferencia > 5 puntos entre brazos se señala como posible efecto de formato sobre la extracción.
 
+> **v1.4 (2026-11-30): extracción tolerante en GSM8K, decidida con el piloto y antes de cualquier generación de A o B.**
+>
+> En el piloto, entre el 57 % y el 76 % de las respuestas de Qwen2.5, OLMo-2 y Llama-3.2 quedaban `indeterminate`, casi siempre por no escribir `<final>` o escribirlo varias veces, y la tasa variaba entre condiciones. Con la regla estricta, el resultado mediría sobre todo la obediencia al formato. Reglas de GSM8K desde v1.4:
+>
+> 1. Una sola etiqueta `<final>…</final>` completa: su contenido (como antes).
+> 2. Varias etiquetas: la última completa (`last_final_tag`; la misma regla que MATH).
+> 3. Ninguna: la línea final «Final answer: …» (como antes) o, si no existe, el último número del texto (`last_number_fallback`), **solo si la respuesta terminó sola**. Una respuesta cortada por `max_new_tokens` queda `indeterminate` (`truncated_without_final`): su último número sería casual (p. ej. un bucle).
+> 4. Se admite un `$` inicial y un punto final alrededor del número (`$60,000.`); el resto sigue igual (sin unidades ni porcentajes).
+>
+> `indeterminate` sigue contando como 0. Cada evaluación guarda la regla usada (`extraction`), se informa la tasa de respaldos tolerantes por condición y modelo, y la sensibilidad 6 repite H1 y H2 con las reglas de v1.3.
+
 **Covariables (de `tokenization_v2`):** número de enteros, dígitos, enteros de ≥4 dígitos, tokens del problema, `straddling_tokens`, dígitos fuera de enteros aprobados; dataset; nivel y materia MATH; origen train/test.
 
 ## 6. Análisis estadístico
@@ -189,6 +201,7 @@ Se informan junto al análisis primario. No sustituyen su conclusión; una discr
 3. H1 con el término brazo × origen (train/test). Una interacción indicaría que la memorización modula el efecto.
 4. Cotas de peor y mejor caso si los fallos superan el 2 % (§9).
 5. H1 y H2 sin los modelos que hayan cambiado a `bfloat16` (§10.1), si alguno lo hizo. **v1.3: no aplicable.** Los cuatro modelos usan `bfloat16`, así que no quedan modelos de ambas familias; la precisión ya no difiere entre familias y no puede confundir H2.
+6. **(v1.4)** H1 y H2 con las reglas de extracción estrictas de v1.3: las respuestas extraídas con `last_final_tag` o `last_number_fallback` cuentan como 0. Si la conclusión cambia, el efecto depende de cómo se evalúa el formato y así se informa.
 
 ### 6.6 Variantes repetidas (v1.2)
 
@@ -267,6 +280,7 @@ Implementación (v1.2): `scripts/gpu_preflight.py`, por modelo y en la GPU del e
 - Exactitud poblacional a partir de la muestra B, que está enriquecida (sin ponderar) en enteros largos.
 - Generalización más allá de modelos de ~1–1,7 B parámetros, decodificación determinista, este prompt y estos datasets.
 - Que S_R2L aísle la alineación de la rareza: las segmentaciones no canónicas son poco frecuentes en entrenamiento; S_1D ayuda a acotarlo, no a eliminarlo.
+- (v1.4) Que la ausencia de efecto en SmolLM2 pruebe ausencia de efecto en los controles: responde sin razonamiento y acierta un 3 % en el piloto, cerca del suelo. En H2, una diferencia nula en SmolLM2 puede deberse a ese suelo; se informa por modelo y la interpretación de H2 se apoya sobre todo en Qwen2.5.
 
 ## 12. Congelación y desviaciones
 

@@ -3,6 +3,8 @@
 Una fila por (modelo, variante). Codificaciones del resultado (plan §5, §9):
   y_strict: 1 correct; 0 incorrect o indeterminate sobre texto generado; NaN si no aplicable o sin generación.
   y_excl:   como y_strict, pero indeterminate = NaN (sensibilidad 1).
+  y_v13:    como y_strict, pero las extracciones tolerantes de v1.4 (última etiqueta, último número) = 0
+            (sensibilidad 6: reglas de formato estrictas de v1.3).
 """
 from __future__ import annotations
 
@@ -15,11 +17,12 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
+from src.evaluation.core import LENIENT_EXTRACTIONS
 from src.transformations.core import require
 
 FAMILIES = {'left_to_right_chunks_of_3': 'chunked', 'single_digit': 'digit'}
 COLUMNS = ['model', 'family', 'problem', 'dataset', 'origin', 'condition', 'applicable',
-           'source_status', 'classification', 'missing', 'reached_token_limit', 'y_strict', 'y_excl']
+           'source_status', 'classification', 'missing', 'reached_token_limit', 'y_strict', 'y_excl', 'y_v13']
 
 
 def _read_run(path: Path, table: str) -> tuple[dict[str, Any], list[tuple[str, str]]]:
@@ -48,15 +51,17 @@ def records(evaluations: Iterable[dict[str, Any]], model: str, family: str) -> l
         status, classification = row['source_status'], row['classification']
         missing = applicable and status != 'generated'
         if not applicable or missing:
-            strict = excl = np.nan
+            strict = excl = v13 = np.nan
         else:
             require(classification in {'correct', 'incorrect', 'indeterminate'}, f'Clasificación desconocida: {classification}')
             strict = 1.0 if classification == 'correct' else 0.0
             excl = np.nan if classification == 'indeterminate' else strict
+            v13 = 0.0 if row.get('extraction') in LENIENT_EXTRACTIONS else strict
         out.append({'model': model, 'family': family, 'problem': row['id'], 'dataset': row['dataset'],
                     'origin': origin_of(row['id']), 'condition': row['condition'], 'applicable': applicable,
                     'source_status': status, 'classification': classification, 'missing': missing,
-                    'reached_token_limit': row.get('reached_token_limit'), 'y_strict': strict, 'y_excl': excl})
+                    'reached_token_limit': row.get('reached_token_limit'), 'y_strict': strict, 'y_excl': excl,
+                    'y_v13': v13})
     return out
 
 

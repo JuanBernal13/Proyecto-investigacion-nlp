@@ -49,15 +49,26 @@ def test_extraction_priority_and_fallback() -> None:
     assert extract_prediction('<final>1</final><final>2</final>', 'MATH') == ('2', 'final_tag')
     assert extract_boxed(r'\boxed{\frac{\boxed{1}}{2}}') == r'\frac{\boxed{1}}{2}'
     assert extract_prediction('Final answer is: 2', 'GSM8K')[0] == '2'
-    for text in ('We get 42.', '<final>42', '<final></final>', '<final>1</final><final>2</final>'):
-        with pytest.raises(ExtractionError):
+    # v1.4: GSM8K tolera el formato: última etiqueta completa o, sin etiqueta, el último número.
+    assert extract_prediction('<final>1</final><final>2</final>', 'GSM8K') == ('2', 'last_final_tag')
+    assert extract_prediction('We get 42.', 'GSM8K') == ('42', 'last_number_fallback')
+    assert extract_prediction('<final>42', 'GSM8K') == ('42', 'last_number_fallback')
+    assert extract_prediction('so 1,000 + 2,500 = 3,500, in total', 'GSM8K') == ('3,500', 'last_number_fallback')
+    for text in ('<final></final>', 'No number here'):
+        with pytest.raises(ExtractionError, match='no_final_answer'):
             extract_prediction(text, 'GSM8K')
+    with pytest.raises(ExtractionError, match='truncated_without_final'):
+        extract_prediction('-40 = -40 = -40', 'GSM8K', truncated=True)
+    assert extract_prediction('<final>7</final> and then', 'GSM8K', truncated=True) == ('7', 'final_tag')
 
 
 @pytest.mark.parametrize(('response', 'classification', 'reason'), [
     ('<final>1,000.0</final>', 'correct', 'exact_rational'),
     ('<final>999</final>', 'incorrect', 'exact_rational'),
-    ('The answer involves 1000', 'indeterminate', 'no_final_answer'),
+    ('The answer involves 1000', 'correct', 'exact_rational'),
+    ('No number at all', 'indeterminate', 'no_final_answer'),
+    ('<final>$1,000</final>', 'correct', 'exact_rational'),
+    ('<final>1000.</final>', 'correct', 'exact_rational'),
     ('<final>1000 dollars</final>', 'indeterminate', 'prediction_numeric_parse'),
     ('<final>1,00</final>', 'indeterminate', 'prediction_numeric_parse'),
     ('<final>1000.000000000000001</final>', 'incorrect', 'exact_rational'),
@@ -65,6 +76,13 @@ def test_extraction_priority_and_fallback() -> None:
 def test_gsm_classification(response: str, classification: str, reason: str) -> None:
     result = evaluate('GSM8K', response, {'answer': '1000', 'solution': 'reason\n#### 1,000'}, CONFIG)
     assert (result['classification'], result['reason']) == (classification, reason)
+
+
+def test_truncated_answers_get_no_last_number() -> None:
+    reference = {'answer': '1000', 'solution': 'reason\n#### 1,000'}
+    result = evaluate('GSM8K', 'loop 1000 loop 1000', reference, CONFIG, truncated=True)
+    assert (result['classification'], result['reason']) == ('indeterminate', 'truncated_without_final')
+    assert evaluate('GSM8K', 'loop 1000 loop 1000', reference, CONFIG)['extraction'] == 'last_number_fallback'
 
 
 def test_bad_reference_and_limits() -> None:

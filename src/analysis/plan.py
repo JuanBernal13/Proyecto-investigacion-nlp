@@ -181,6 +181,13 @@ class Runner:
                                       'H2': sub.interaction('S5:H2', frame, ('B', 'N'))}
         else:
             out['S5_without_bf16'] = {'status': 'not_required', 'reason': 'ningún modelo cambió a bfloat16'}
+        # v1.4: las mismas pruebas con las reglas de formato estrictas de v1.3 (respaldos tolerantes = fallo).
+        # Los datos simulados no traen y_v13 (columna ausente o vacía): sin extracciones tolerantes, equivale a
+        # y_strict. En datos reales y_v13 solo está vacía donde y_strict también lo está, así que no cambia nada.
+        v13 = self.frame['y_v13'] if 'y_v13' in self.frame else self.frame['y_strict']
+        frame = self.frame.assign(y_v13=v13.fillna(self.frame['y_strict']))
+        out['S6_strict_format'] = {'H1': self.h1(frame, 'y_v13', 'S6:H1'),
+                                   'H2': self.interaction('S6:H2', frame, ('B', 'N'), 'y_v13')}
         return out
 
     def power(self, h1: dict[str, Any]) -> dict[str, Any]:
