@@ -1,0 +1,486 @@
+\documentclass[sigconf,nonacm]{acmart}
+\usepackage[spanish,es-noshorthands]{babel}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{microtype}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+
+\settopmatter{printacmref=false,printfolios=true}
+\renewcommand{\tablename}{Tabla}
+\renewcommand{\keywordsname}{Palabras clave}
+\renewcommand{\abstractname}{Resumen}
+\AtBeginDocument{\renewcommand{\tablename}{Tabla}}
+\newcommand{\sr}{S_{\mathrm{R2L}}}
+\newcommand{\sd}{S_{\mathrm{1D}}}
+
+\begin{document}
+
+\title[Segmentación numérica y exactitud aritmética]{Segmentación numérica y exactitud aritmética en modelos de lenguaje pequeños}
+\subtitle{Un experimento de tokenización forzada con cuatro modelos de 1 a 1,7 mil millones de parámetros}
+
+\author[David A. Pérez Rojas]{David Alfonso Pérez Rojas}
+\authornote{Código estudiantil: 202316091}
+\email{da.perezr12@uniandes.edu.co}
+\affiliation{%
+  \institution{Universidad de los Andes}
+  \city{Bogotá}
+  \country{Colombia}
+}
+
+\author[Juan A. Bernal Gil]{Juan Andrés Bernal Gil}
+\authornote{Código estudiantil: 202110848}
+\email{ja.bernalg1@uniandes.edu.co}
+\affiliation{%
+  \institution{Universidad de los Andes}
+  \city{Bogotá}
+  \country{Colombia}
+}
+
+\author[Nicolás De La Hoz]{Nicolás De La Hoz}
+\authornote{Código estudiantil: 201729392}
+\email{n.delahoz@uniandes.edu.co}
+\affiliation{%
+  \institution{Universidad de los Andes}
+  \city{Bogotá}
+  \country{Colombia}
+}
+
+\renewcommand{\shortauthors}{D. Pérez et al.}
+
+\begin{abstract}
+Este trabajo evalúa si la forma en que un tokenizador parte los enteros de un problema modifica la exactitud de un modelo de lenguaje cuando el texto permanece idéntico. Se compararon cuatro modelos instruidos de 1 a 1,7 mil millones de parámetros sobre 1.376 problemas de GSM8K y MATH, con 20.912 generaciones deterministas. Además de las condiciones que alteran el texto con etiquetas, comas o espacios, se forzó directamente la tokenización de los enteros: la misma cadena se entregó con cortes canónicos, alineados con los miles o con un token por dígito. La hipótesis de que alinear los cortes con los miles mejora el cálculo no se sostuvo. El efecto agrupado fue de $-4{,}0$ puntos porcentuales (pp), con intervalo de confianza (IC) del 95\,\% $[-6{,}0;-2{,}1]$; en OLMo-2 fue equivalente a cero y en Llama-3.2 llegó a $-6{,}1$ pp. El perjuicio de Llama-3.2 se concentra en problemas de entrenamiento y es compatible con la interrupción de respuestas memorizadas, no con un defecto de lectura del número. Un token por dígito redujo la exactitud $30{,}2$ pp y produjo lecturas erróneas del entero en 23--26\,\% de las respuestas. Las comas no mostraron el patrón previsto y el resultado cambió con la regla de extracción. El diseño no separa alineación de rareza, y las conclusiones se limitan a modelos pequeños, decodificación determinista y estos conjuntos.
+\end{abstract}
+
+\keywords{tokenización, razonamiento aritmético, modelos de lenguaje, evaluación, preregistro}
+
+\maketitle
+\hypersetup{pdfauthor={David Alfonso Pérez Rojas, Juan Andrés Bernal Gil, Nicolás De La Hoz}}
+
+\section{Introducción}
+\label{sec:intro}
+
+Los modelos de lenguaje resuelven problemas matemáticos de varios pasos, pero su desempeño depende de detalles que, en principio, no deberían alterar el resultado: el orden en que se presentan los datos, la presencia de comas, el formato de la respuesta o la manera en que el tokenizador divide una cifra. Un tokenizador de subpalabras convierte \texttt{12345} en dos tokens (\texttt{123}\,|~\texttt{45}) o en cinco (\texttt{1}\,|~\texttt{2}\,|~\texttt{3}\,|~\texttt{4}\,|~\texttt{5}), según el vocabulario. Si esa diferencia cambia la exactitud, entonces una parte de lo que se atribuye a la capacidad aritmética del modelo podría depender de una decisión de preprocesamiento.
+
+La evidencia disponible apunta en esa dirección, pero confunde dos factores. Singh y Strouse encontraron que la segmentación de derecha a izquierda, alineada con los miles, mejoraba la aritmética de GPT-3.5 y GPT-4 \cite{singh2024tokenization}. En su experimento, sin embargo, la segmentación se inducía con comas: el texto también cambiaba. No era posible separar el efecto de los límites entre tokens del efecto de una notación más familiar. Otros trabajos han documentado limitaciones aritméticas y de numeración en transformadores \cite{wallace2019numbers,nogueira2021arithmetic}, y el razonamiento en varios pasos ha mejorado con prompting y con modelos entrenados para ello \cite{wei2022chain,lewkowycz2022minerva}. Ninguno de esos estudios manipula la tokenización dejando el texto intacto.
+
+Este trabajo pregunta si la segmentación de los enteros, por sí sola, cambia la exactitud. La condición original $O$ actúa como baseline intra-problema: cada problema se presenta al mismo modelo con varias tokenizaciones y se compara consigo mismo. No se comparan modelos entre sí para atribuir superioridad a un tokenizador; las diferencias de exactitud entre modelos son descriptivas. El diseño incluye dos modelos con segmentación en bloques de hasta tres dígitos (OLMo-2 y Llama-3.2) y dos controles con un token por dígito (Qwen2.5 y SmolLM2). En los controles, las comas o los espacios no pueden cambiar la segmentación de los dígitos, de modo que cualquier efecto observado allí es de formato.
+
+Las contribuciones son tres. Primera, una manipulación que mantiene el texto carácter por carácter y, en el brazo principal, el número de tokens: la misma cadena se entrega con cortes canónicos o con cortes alineados con los miles. Segunda, un conjunto de condiciones de control y un análisis preregistrado con pruebas de equivalencia, corrección por comparaciones múltiples y análisis de sensibilidad. Tercera, evidencia empírica sobre 20.912 generaciones: alinear los tokens con los miles no ayuda a estos modelos, un token por dígito es destructivo y el perjuicio observado en Llama-3.2 parece asociado a memorización de problemas de entrenamiento.
+
+El resto del artículo se organiza así. La Sección~\ref{sec:relacionado} sitúa el trabajo frente a la literatura. La Sección~\ref{sec:datos} describe los datos y el preprocesamiento. La Sección~\ref{sec:metodo} presenta los modelos, las condiciones y el análisis. La Sección~\ref{sec:resultados} presenta los resultados. La Sección~\ref{sec:discusion} discute los errores, las limitaciones y las consideraciones éticas. La Sección~\ref{sec:conclusiones} concluye.
+
+\section{Trabajo relacionado}
+\label{sec:relacionado}
+
+\paragraph{Tokenización y aritmética.}
+La tokenización por subpalabras se popularizó para manejar vocabularios abiertos y palabras poco frecuentes \cite{sennrich2016bpe}. Su efecto sobre los números es menos visible: un vocabulario puede tener tokens para cada dígito, para bloques de uno a tres dígitos o para números completos. Esa elección cambia la secuencia de entrada y, con ella, la posición de cada cifra dentro del contexto. Wallace et al.\ mostraron que los modelos representan información numérica de forma imperfecta \cite{wallace2019numbers}; Nogueira et al.\ documentaron fallos sistemáticos en operaciones simples \cite{nogueira2021arithmetic}. Singh y Strouse llevaron la pregunta al nivel de la tokenización y observaron una ventaja de la segmentación alineada con los miles en modelos de OpenAI \cite{singh2024tokenization}. Su manipulación, sin embargo, introducía comas y, por tanto, cambiaba la notación además de los tokens.
+
+\paragraph{Razonamiento matemático.}
+GSM8K y MATH se han convertido en referencias para medir razonamiento aritmético de varios pasos \cite{cobbe2021gsm8k,hendrycks2021math}. El prompting de cadena de pensamiento y los modelos entrenados con datos matemáticos mejoran la exactitud \cite{wei2022chain,lewkowycz2022minerva}, y las anotaciones paso a paso de MATH se usaron para entrenar verificadores de proceso \cite{lightman2023verify}. Estos avances no eliminan la dependencia del formato: una respuesta puede ser aritméticamente correcta y fallar en la extracción, o puede leer mal una cifra y razonar bien sobre un número equivocado. El presente estudio se centra en el segundo caso, no en la calidad del razonamiento global.
+
+\paragraph{Memorización y contaminación.}
+Los modelos grandes pueden reproducir fragmentos de sus datos de entrenamiento \cite{carlini2023memorization}, y los conjuntos de evaluación públicos no están exentos de solapamiento. En problemas verbales, la memorización puede inflar la exactitud y, al mismo tiempo, hacer que el modelo dependa de una secuencia de tokens concreta. Si un cambio de tokenización interrumpe la recuperación de una respuesta aprendida, el efecto observado no sería aritmético sino de acceso a memoria. Este trabajo incluye problemas de entrenamiento y de prueba, y analiza el origen como una amenaza a la validez, no como una comparación principal.
+
+\paragraph{Vacío.}
+La literatura ha comparado tokenizadores entre modelos, ha inducido segmentaciones cambiando el texto o ha evaluado aritmética pura con operandos largos. Falta una prueba en la que el texto sea idéntico, el número de tokens se mantenga y el efecto se mida en problemas verbales con controles negativos. Ese es el vacío que aborda este trabajo.
+
+\section{Datos}
+\label{sec:datos}
+
+\subsection{Fuentes y muestras}
+
+Se usaron las particiones públicas de GSM8K y MATH. GSM8K aporta 7.473 problemas de entrenamiento y 1.319 de prueba \cite{cobbe2021gsm8k}. MATH aporta 12.000 problemas de entrenamiento, en la versión de PRM800K \cite{lightman2023verify}, y 500 de prueba en MATH-500 \cite{hendrycks2021math}. Los conjuntos de prueba se descargaron de las fuentes originales y se verificaron con SHA-256 antes de su uso. Las revisiones de los modelos y los hashes de los datos quedaron fijados antes de generar respuestas.
+
+La muestra $A$ se diseñó para las condiciones que alteran el texto. Se tomaron 400 problemas de GSM8K de prueba, elegidos al azar con probabilidad $400/1.319$, y 200 de MATH-500, estratificados por nivel con asignación proporcional (18, 36, 43, 51 y 52 problemas de los niveles 1 a 5). Tras excluir 27 problemas de MATH cuya respuesta de referencia no pudo verificarse, la muestra quedó en 573 problemas. La muestra $B$ se diseñó para los brazos de segmentación forzada. Es un censo, no una muestra aleatoria: incluye todos los problemas con al menos un entero de cuatro o más dígitos cuya longitud no sea múltiplo de tres, condición necesaria para que el corte alineado con los miles cambie. La revisión humana redujo 1.427 candidatos a 832 problemas. De ellos, 95 son de prueba (86 de GSM8K y 9 de MATH-500) y 737 de entrenamiento (421 de GSM8K y 316 de MATH). Veintinueve problemas pertenecen a $A$ y a $B$; se conserva una sola copia en los análisis y las copias repetidas se usan para comprobar determinismo. La Tabla~\ref{tab:datos} resume la composición final.
+
+\begin{table}[!ht]
+\caption{Composición de las muestras. La muestra $A$ contiene problemas de prueba; la muestra $B$ es un censo enriquecido en enteros largos y mezcla entrenamiento y prueba.}
+\label{tab:datos}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Conjunto & GSM8K test & MATH-500 & GSM8K train & MATH train & Total \\
+\midrule
+$A$ & 400 & 173 & --- & --- & 573 \\
+$B$ & 86 & 9 & 421 & 316 & 832 \\
+\midrule
+Únicos & & & & & 1.376 \\
+\bottomrule
+\end{tabular}
+
+\smallskip
+\raggedright\scriptsize
+Nota: 29 problemas están en $A$ y en $B$. La columna «Únicos» descuenta esa intersección.
+\end{table}
+
+\subsection{Depuración y preprocesamiento}
+
+Se excluyeron los problemas de MATH que contienen figuras \texttt{[asy]} (42 de MATH-500 y 1.084 de MATH de entrenamiento), porque el modelo solo recibe texto. Se eliminaron dos duplicados exactos dentro de MATH de entrenamiento y 264 problemas de entrenamiento que compartían una secuencia de trece palabras con un problema de prueba del mismo conjunto. Esa regla pretende reducir la contaminación entre particiones sin borrar problemas legítimamente parecidos. También se excluyeron los problemas cuya respuesta de referencia no era verificable por el evaluador; en la muestra $A$ esto afectó a 27 problemas de MATH.
+
+La revisión humana se concentró en los enteros candidatos, no en la solución completa. Para cada problema se comprobó que el entero de cuatro o más dígitos fuera una cantidad y no una fecha, un identificador, un código o parte de otra notación. En total se revisaron 2.035 problemas (la unión de $A$, $B$ y una auditoría de desarrollo) repartidos entre tres revisores (679, 678 y 678). Cada revisor partió de un borrador generado por reglas explícitas y confirmó o corrigió la elegibilidad. La revisión se completó antes de congelar el protocolo y antes de cualquier generación de las muestras.
+
+Las transformaciones se aplicaron sobre intervalos de caracteres Unicode, con convención $[\text{inicio},\text{fin})$. No se transformaron decimales, fechas, fracciones, exponentes, identificadores ni notaciones ambiguas. En las condiciones con etiquetas, los delimitadores se añadieron alrededor de los enteros aprobados; en la condición de comas, la coma es un separador de miles al estilo inglés (\texttt{12,345}), no un separador decimal. La condición de espacios dobles se calibró para que añadiera un número de tokens comparable al de las etiquetas: se duplicaron $k$ espacios autorizados, donde $k$ es la media, sobre los cuatro tokenizadores, de los tokens que añade la condición de etiquetas a ese problema. En Qwen2.5, OLMo-2 y Llama-3.2 la diferencia quedó en $\pm 1$ token; en SmolLM2, que fusiona algunos espacios dobles, la condición añadió 1,25 tokens menos en promedio.
+
+\subsection{Estadísticas descriptivas}
+
+La muestra final contiene 1.376 problemas únicos; se realizaron 20.912 generaciones. La exactitud en $O$ varía entre modelos: 45,1\,\% en OLMo-2, 38,1\,\% en Llama-3.2, 28,2\,\% en Qwen2.5 y 4,1\,\% en SmolLM2. SmolLM2 está cerca del suelo y aporta poca información. La muestra $B$ está enriquecida en enteros largos; no se usan pesos de inclusión ni se estima exactitud poblacional.
+
+\section{Metodología}
+\label{sec:metodo}
+
+\subsection{Diseño y modelos}
+
+El diseño es intra-problema y pareado. Cada problema se presenta al mismo modelo en varias condiciones, con decodificación determinista, y se compara la clasificación de la respuesta. Se usaron cuatro modelos instruidos con pesos congelados y sin ajuste fino: Qwen2.5-1.5B-Instruct, SmolLM2-1.7B-Instruct, OLMo-2-0425-1B-Instruct y Llama-3.2-1B-Instruct. Los cuatro son transformadores autorregresivos; no se modificó su arquitectura ni se añadieron adaptadores. La Tabla~\ref{tab:modelos} resume sus parámetros, su segmentación numérica y su papel. Las fichas técnicas de los modelos son las referencias \cite{qwen2025technical,allal2025smollm2,olmo2025,llama2024herd}. La Figura~\ref{fig:flujo} resume el flujo del estudio, desde las fuentes hasta los contrastes.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+  node distance=2.2mm,
+  stage/.style={draw, rounded corners=2pt, align=center, font=\footnotesize,
+    text width=6.9cm, minimum height=0.9cm, inner sep=2.5pt, fill=white},
+  data/.style={stage, fill=gray!6},
+  analysis/.style={stage, fill=gray!12},
+  arrow/.style={-{Latex[length=2mm]}, semithick}
+]
+\node[data] (fuentes) {\textbf{Fuentes}\\GSM8K 7.473 + 1.319 \textperiodcentered{} MATH 12.000 + 500};
+\node[data, below=of fuentes] (dep) {\textbf{Depuración}\\sin \texttt{[asy]} \textperiodcentered{} duplicados \textperiodcentered{} solapamiento};
+\node[data, below=of dep] (muestras) {\textbf{Muestras}\\A 573 \textperiodcentered{} B 832 (95 prueba / 737 train)};
+\node[stage, below=of muestras] (rev) {\textbf{Revisión humana}\\2.035 problemas \textperiodcentered{} 3 revisores};
+\node[stage, below=of rev] (vars) {\textbf{Variantes}\\$O$ \textperiodcentered{} $B$ \textperiodcentered{} $N$ \textperiodcentered{} $D$ \textperiodcentered{} $W$ \textperiodcentered{} $\sr$ \textperiodcentered{} $\sd$};
+\node[stage, below=of vars] (inf) {\textbf{Inferencia}\\4 modelos \textperiodcentered{} 20.912 generaciones \textperiodcentered{} bf16};
+\node[analysis, below=of inf] (eval) {\textbf{Evaluación y análisis}\\exactitud \textperiodcentered{} bootstrap \textperiodcentered{} permutación \textperiodcentered{} equivalencia};
+\draw[arrow] (fuentes) -- (dep);
+\draw[arrow] (dep) -- (muestras);
+\draw[arrow] (muestras) -- (rev);
+\draw[arrow] (rev) -- (vars);
+\draw[arrow] (vars) -- (inf);
+\draw[arrow] (inf) -- (eval);
+\end{tikzpicture}
+\caption{Flujo del estudio: de las fuentes públicas a los contrastes pareados. Cada etapa se completó antes de la siguiente; la revisión humana fijó qué enteros podían transformarse.}
+\label{fig:flujo}
+\Description{Diagrama vertical de siete etapas: fuentes, depuración, muestras, revisión humana, variantes, inferencia y evaluación.}
+\end{figure}
+
+\begin{table}[t]
+\caption{Modelos del estudio. La segmentación se verificó con el tokenizador de cada revisión. Los dos primeros usan un token por dígito; los dos últimos, bloques de hasta tres dígitos de izquierda a derecha.}
+\label{tab:modelos}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabularx}{\columnwidth}{@{}>{\raggedright\arraybackslash}X r l@{}}
+\toprule
+Modelo & Parámetros & Segmentación \\
+\midrule
+Qwen2.5-1.5B-Instruct & 1,5 B & un dígito \\
+SmolLM2-1.7B-Instruct & 1,7 B & un dígito \\
+OLMo-2-0425-1B-Instruct & 1 B & bloques de 1--3 \\
+Llama-3.2-1B-Instruct & 1 B & bloques de 1--3 \\
+\bottomrule
+\end{tabularx}
+
+\smallskip
+\raggedright\scriptsize
+Nota: revisiones fijadas: \texttt{989aa798} (Qwen), \texttt{31b70e2e} (SmolLM2), \texttt{48d788ec} (OLMo-2) y \texttt{92131767} (Llama-3.2). B = mil millones.
+\end{table}
+
+Los dos modelos de bloques tienen vocabularios que contienen los 1.110 bloques de uno a tres dígitos, incluidos los ceros iniciales. Por eso pueden recibir una secuencia de tokens que, al decodificarse, produce exactamente el mismo texto. Los dos controles tienen tokens de un solo dígito y no pueden cambiar la segmentación de los dígitos con comas o espacios; cualquier efecto de esas condiciones en ellos es de formato.
+
+\subsection{Condiciones experimentales}
+
+La Tabla~\ref{tab:condiciones} define las siete condiciones. $O$ es la referencia. $\sr$ mantiene el texto y el número de tokens, pero cambia los límites entre tokens; $\sd$ mantiene el texto y usa un token por dígito. $B$, $N$ y $D$ añaden etiquetas, comas o espacios, de modo que cambian la notación además de la tokenización. $W$ añade espacios dobles en la prosa, sin tocar los números, y sirve como control de longitud.
+
+\begin{table}[t]
+\caption{Condiciones. La barra vertical separa tokens; en $O$, $\sr$ y $\sd$ el texto que ve el modelo es idéntico carácter por carácter. $B$, $N$ y $D$ incluyen las etiquetas \texttt{<num>} y \texttt{</num>}.}
+\label{tab:condiciones}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabularx}{\columnwidth}{@{}l >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{2.55cm}@{}}
+\toprule
+ID & Entrada para \texttt{12345} & Qué aísla \\
+\midrule
+$O$ & \texttt{123|45} & referencia \\
+$\sr$ & \texttt{12|345} & alineación con los miles; mismo texto y mismo número de tokens \\
+$\sd$ & \texttt{1|2|3|4|5} & un token por dígito; mismo texto \\
+$B$ & \texttt{<num>123|45</num>} & etiquetas alrededor del entero \\
+$N$ & \texttt{<num>12|,|345</num>} & comas de miles \\
+$D$ & \texttt{<num>1 2 3 4 5</num>} & dígitos separados por espacios \\
+$W$ & \texttt{123|45} y espacios dobles & control de longitud, sin tocar números \\
+\bottomrule
+\end{tabularx}
+
+\smallskip
+\raggedright\scriptsize
+Nota: $\sr$ y $\sd$ solo se aplican a los modelos de bloques. $B$, $N$, $D$ y $W$ se aplican a los cuatro. En los controles, $N$ y $D$ no cambian la secuencia de tokens de los dígitos.
+\end{table}
+
+\subsection{Tokenización forzada}
+
+Para $\sr$ y $\sd$ se generó el prompt con la plantilla de chat, se codificó y se exigió que la codificación reprodujera exactamente los tokens de la plantilla. Después se localizaron los tokens que cubrían cada entero aprobado y se comprobó que su segmentación canónica fuera de izquierda a derecha y que los delimitaran exactamente. Solo entonces se sustituyeron esos tokens por la segmentación objetivo. Se exigió que la decodificación del prompt forzado coincidiera exactamente con la canónica. Así, el texto es el mismo y lo único que cambia es la secuencia de identificadores de token que recibe el modelo.
+
+En $\sr$, un entero como \texttt{12345} pasa de \texttt{123}\,|~\texttt{45} a \texttt{12}\,|~\texttt{345}. El número de tokens no cambia, pero un token como \texttt{123} mezcla decenas de millar, millares y centenas, mientras que \texttt{12} y \texttt{345} coinciden con grupos de miles. En $\sd$, el mismo entero pasa a cinco tokens, uno por dígito. La primera manipulación aísla la alineación posicional con el número de tokens constante; la segunda cambia la segmentación y el número de tokens. Ninguna de las dos cambia el texto.
+
+La manipulación no separa por completo alineación de rareza. Las segmentaciones no canónicas son poco frecuentes en el entrenamiento de estos modelos, de modo que un efecto de $\sr$ puede deberse a la alineación con los miles o a que la secuencia es poco familiar. $\sd$ ayuda a acotar esa confusión, porque también es no canónica, pero no la elimina.
+
+\subsection{Inferencia}
+
+La inferencia se ejecutó con pesos congelados, \texttt{do\_sample=false}, lote de uno, \texttt{max\_new\_tokens=1024}, contexto de 4096 y atención \texttt{eager}. En GPU se usó \texttt{bfloat16}; cada modelo se cargó por separado. Se usó la plantilla oficial de cada revisión; en Llama-3.2 se fijó la fecha para evitar cambios entre ejecuciones. Ningún prompt se truncó; todos cupieron en el contexto. Las 20.912 generaciones se completaron sin fallos y sin cortes por contexto.
+
+\subsection{Evaluación}
+
+La exactitud se midió con un verificador automático. En GSM8K, la referencia se toma después del marcador \texttt{\#\#\#\#} y se compara como número racional exacto, sin tolerancia; la predicción debe contener un bloque \texttt{<final>...</final>}. En MATH, se acepta el último bloque \texttt{<final>...</final>} completo o el último \texttt{\textbackslash boxed\{...\}} completo; la comparación usa SymPy y un analizador de \LaTeX, con un plazo externo de 10 segundos. El verificador no cubre toda la sintaxis de MATH.
+
+Cada respuesta se clasifica como \emph{correcta}, \emph{incorrecta} o \emph{indeterminada}. En el análisis primario, las indeterminadas cuentan como 0: seguir el formato de respuesta forma parte de la tarea, y excluirlas según una variable posterior al tratamiento podría sesgar la comparación si una condición afecta la extracción. Como análisis de sensibilidad, se repiten los contrastes excluyendo las indeterminadas. Un fallo de extracción no se interpreta como error de razonamiento.
+
+\subsection{Análisis estadístico}
+
+Para cada problema $i$ y modelo $m$, sea $Y_{i,m,c}\in\{0,1\}$ el indicador de respuesta correcta en la condición $c$. El contraste principal de H1 es la diferencia pareada
+\[
+\Delta_{\mathrm{H1}}
+= \frac{1}{|\mathcal{I}|}\sum_{i\in\mathcal{I}}
+\left(Y_{i,m,\sr}-Y_{i,m,O}\right),
+\]
+promediada con el mismo peso para los dos modelos de bloques. El intervalo se obtiene por bootstrap de conglomerados por problema (10.000 réplicas, percentil), remuestreando el problema junto con ambos modelos. La prueba es una permutación pareada que intercambia las etiquetas de brazo dentro de cada problema y se aplica a la vez en los dos modelos (10.000 permutaciones). La razón de odds se estima con una regresión logística condicional con estratos problema $\times$ modelo.
+
+Para H2 se usa una diferencia de diferencias:
+\[
+\Delta_{\mathrm{H2}}
+= \left[P(N)-P(B)\right]_{\text{bloques}}
+- \left[P(N)-P(B)\right]_{\text{controles}},
+\]
+con bootstrap de conglomerados por problema y el mismo esquema de pesos. La lectura se fijó antes de ver resultados: una interacción positiva y significativa apoyaría la explicación por segmentación; una interacción equivalente a cero, con efecto de $N$ en ambas familias, apoyaría una explicación de formato; cualquier otro resultado sería no concluyente. Las hipótesis secundarias H3 y H4 se analizan como H1 y H2; H5 añade un término brazo $\times$ modelo; H6 estratifica H1 por conjunto.
+
+La multiplicidad se controla con Holm para la familia primaria $\{H1,H2\}$ y con Benjamini-Hochberg para $\{H3,H4,H5,H6\}$ \cite{holm1979,benjamini1995}. La equivalencia se declara solo si el IC del 90\,\% (TOST, $\alpha=0,05$ por lado) queda entero dentro de $\pm 5$ pp. Ese margen es un juicio sustantivo: por debajo de 5 pp, el cambio de segmentación no se considera relevante para evaluar o usar estos modelos. El efecto mínimo detectable con 832 pares por modelo, potencia del 80\,\%, $\alpha=0,025$ y una proporción de pares discordantes de 0,15 es de 4,1 pp; en los 95 problemas de prueba, de unos 12 pp.
+
+El código de análisis se validó con datos simulados antes de generar respuestas: 1.000 repeticiones por escenario, con efecto verdadero 0 y 5 pp, cobertura del IC del 95\,\% entre 0,947 y 0,958 y tasa de rechazo sin efecto entre 0,041 y 0,052. Los contrastes por modelo usan la prueba exacta de McNemar \cite{mcnemar1947}; los intervalos usan bootstrap percentil \cite{efron1993bootstrap}. Los análisis de origen, fidelidad de lectura y composición de la extracción se etiquetan como exploratorios y no llevan corrección de multiplicidad.
+
+\subsection{Integridad de la ejecución}
+
+El protocolo se congeló el 30 de noviembre de 2026 a las 02:08:45 UTC, antes de las ocho ejecuciones de las muestras $A$ y $B$. El protocolo no se modificó después de la congelación. Las ejecuciones se completaron entre las 02:09:22 y las 07:03:56 UTC, todas con \texttt{bfloat16}, una RTX 3090 y PyTorch 2.6.0. Se completaron las 20.912 respuestas previstas: 7.600 de la muestra $A$ (1.900 por modelo) y 13.312 de la muestra $B$ (2.496 por control y 4.160 por modelo de bloques). No hubo fallos de generación ni ejecuciones incompletas, y ningún prompt desbordó el contexto. Los 29 problemas que están en $A$ y en $B$ se generaron dos veces en $O$, $B$ y $N$: las 348 respuestas repetidas recibieron la misma clasificación.
+
+\section{Resultados}
+\label{sec:resultados}
+
+\subsection{Exactitud descriptiva}
+
+La Tabla~\ref{tab:exactitud} muestra la exactitud por condición y modelo. Las filas no están pareadas: cada condición se mide en sus problemas aplicables, de modo que $O$ cubre $A\cup B$, $\sr$ y $\sd$ solo $B$, y $D$ y $W$ solo $A$. Las comparaciones de las hipótesis sí son pareadas. La diferencia entre modelos no se interpreta como efecto del tokenizador.
+
+\begin{table}[t]
+\caption{Exactitud (\%) por condición y modelo, con la codificación primaria (indeterminadas = 0). $n$ es el número de problemas aplicables; es el mismo para los cuatro modelos en cada fila. Las condiciones no son comparables entre sí; los contrastes de la Tabla~\ref{tab:hipotesis} sí son pareados.}
+\label{tab:exactitud}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Condición & $n$ & OLMo-2 & Llama-3.2 & Qwen2.5 & SmolLM2 \\
+\midrule
+$O$ & 1.376 & 45,1 & 38,1 & 28,2 & 4,1 \\
+$B$ & 1.264 & 47,9 & 31,5 & 29,0 & 5,4 \\
+$N$ & 832 & 38,2 & 26,4 & 26,6 & 3,5 \\
+$D$ & 376 & 3,2 & 5,9 & 20,2 & 3,7 \\
+$W$ & 461 & 54,7 & 40,6 & 31,2 & 4,8 \\
+$\sr$ & 832 & 40,5 & 30,8 & --- & --- \\
+$\sd$ & 832 & 8,7 & 10,2 & --- & --- \\
+\bottomrule
+\end{tabular}
+
+\smallskip
+\raggedright\scriptsize
+Nota: $O$ es el baseline intra-problema; no es un modelo separado. $\sr$ y $\sd$ solo se aplican a los modelos de bloques.
+\end{table}
+
+En los modelos de bloques, $\sd$ y $D$ producen caídas grandes: OLMo-2 pasa de 45,1\,\% en $O$ a 8,7\,\% en $\sd$ y 3,2\,\% en $D$; Llama-3.2 pasa de 38,1\,\% a 10,2\,\% y 5,9\,\%. En los controles, $D$ también reduce la exactitud (Qwen2.5 de 28,2 a 20,2; SmolLM2 de 4,1 a 3,7), pero mucho menos. $\sr$ deja a OLMo-2 en 40,5\,\% y a Llama-3.2 en 30,8\,\%, por debajo de $O$ en ambos casos. Las etiquetas $B$ solo perjudican claramente a Llama-3.2: 31,5\,\% en $B$ frente a 38,1\,\% en $O$, con un efecto pareado de $-8{,}0$ pp; en OLMo-2, Qwen2.5 y SmolLM2 quedan cerca de $O$ o por encima. $W$, que añade tokens sin tocar los números, se mantiene entre $-2{,}8$ y $+0{,}6$ pp respecto de $O$, sin un efecto comparable al de $B$.
+
+\subsection{H1: alineación forzada con los miles}
+
+La hipótesis H1 predecía que $\sr$ mejoraría la exactitud de los modelos de bloques. No ocurrió. El efecto agrupado fue de $-4{,}0$ pp (IC 95\,\% $[-6{,}0;-2{,}1]$; $p$ de Holm $=0{,}0006$; OR $0{,}60$ $[0{,}47;0{,}77]$). La dirección es la contraria a la esperada. En OLMo-2 el efecto fue $-1{,}9$ pp $[-4{,}4;+0{,}5]$, equivalente a cero con el margen de $\pm 5$ pp; en Llama-3.2 fue $-6{,}1$ pp $[-9{,}0;-3{,}2]$, con una prueba de McNemar de $p=6\times10^{-5}$. Los pares discordantes fueron 48/64 en OLMo-2 (solo $\sr$ acierta / solo $O$ acierta) y 53/104 en Llama-3.2. La Figura~\ref{fig:efectos} resume los efectos de H1 y H3.
+
+
+
+La Tabla~\ref{tab:hipotesis} resume los contrastes. La sensibilidad sin indeterminadas deja H1 en $-4{,}4$ pp $[-6{,}7;-2{,}1]$. Con reglas de formato estrictas, el efecto se reduce a $-2{,}0$ pp $[-3{,}7;-0{,}2]$; el signo negativo persiste y el IC del 90\,\% queda dentro de $\pm 5$ pp. En los 95 problemas de prueba, el efecto es $+1{,}6$ pp $[-4{,}2;+7{,}4]$, demasiado impreciso para confirmar o descartar un efecto de unos 4 pp. La interacción brazo $\times$ origen es $-6{,}3$ pp $[-12{,}8;-0{,}2]$ sin corrección: el perjuicio se concentra en entrenamiento ($-4{,}7$ pp $[-6{,}9;-2{,}7]$).
+
+
+
+\subsection{H2: la prueba de falsación con comas}
+
+H2 comparaba el efecto de $N$ frente a $B$ en los modelos de bloques y en los controles. La interacción fue $-3{,}9$ pp $[-6{,}4;-1{,}3]$ ($p$ de Holm $=0{,}003$; OR $0{,}63$ $[0{,}42;0{,}94]$). Las comas perjudicaron a OLMo-2 ($-4{,}6$ pp $[-7{,}3;-1{,}8]$) y, en menor medida, a Llama-3.2 ($-2{,}6$ pp $[-5{,}8;+0{,}5]$). En Qwen2.5 ($+1{,}1$ pp $[-1{,}4;+3{,}6]$) y SmolLM2 ($-0{,}5$ pp $[-1{,}6;+0{,}6]$) fueron equivalentes a cero. El patrón no es el previsto: no hay una ventaja de las comas en los modelos de bloques, sino un perjuicio.
+
+La regla preregistrada no permite concluir. Una interacción positiva y significativa habría apoyado la segmentación; una interacción equivalente a cero, con efecto de $N$ en ambas familias, habría apoyado el formato. El resultado observado es negativo y significativo, y $N$ no afecta a los controles, así que cae en el tercer caso: no concluyente. Además, la sensibilidad con formato estricto reduce la interacción a $-1{,}4$ pp $[-3{,}7;+1{,}0]$, equivalente a cero, y la OR a $0{,}95$ $[0{,}60;1{,}50]$. El resultado depende de cómo se evalúa el formato de la respuesta.
+
+Una señal de alerta aparece en Qwen2.5: la tasa de indeterminadas sube de 16,7\,\% en $B$ a 22,0\,\% en $N$, 5,3 pp por encima del umbral de alerta de 5 pp. Eso puede ser un efecto de formato sobre la extracción en el control principal. El único resultado robusto es la penalización de las comas en OLMo-2: $-3{,}9$ pp con formato estricto, presente en entrenamiento ($-6{,}4$ pp frente a $O$) y en prueba ($-4{,}7$ pp).
+
+\begin{figure}[!b]
+\centering
+\begin{tikzpicture}[x=0.115cm,y=0.50cm,font=\scriptsize]
+% banda de equivalencia para H1
+\fill[gray!12] (-5,5.2) rectangle (5,7.6);
+\draw[gray!60] (0,1.7) -- (0,7.7);
+% filas H1
+\node[anchor=east,font=\scriptsize\bfseries] at (-42,7.8) {H1: $\sr-O$};
+\node[anchor=east] at (-42,7.1) {Agrupado};
+\draw[line width=1pt] (-6.01,7.1) -- (-2.10,7.1);
+\fill (-4.03,7.1) circle (1.6pt);
+\node[anchor=east] at (-42,6.4) {OLMo-2};
+\draw[line width=0.8pt] (-4.45,6.4) -- (0.48,6.4);
+\draw[fill=white] (-1.92,6.4) circle (1.5pt);
+\node[anchor=east] at (-42,5.7) {Llama-3.2};
+\draw[line width=0.8pt] (-9.01,5.7) -- (-3.25,5.7);
+\draw[fill=white] (-6.13,5.7) circle (1.5pt);
+% filas H3
+\node[anchor=east,font=\scriptsize\bfseries] at (-42,4.6) {H3: $\sd-O$};
+\node[anchor=east] at (-42,3.9) {Agrupado};
+\draw[line width=1pt] (-32.99,3.9) -- (-27.40,3.9);
+\fill (-30.23,3.9) circle (1.6pt);
+\node[anchor=east] at (-42,3.2) {OLMo-2};
+\draw[line width=0.8pt] (-37.38,3.2) -- (-30.29,3.2);
+\draw[fill=white] (-33.77,3.2) circle (1.5pt);
+\node[anchor=east] at (-42,2.5) {Llama-3.2};
+\draw[line width=0.8pt] (-30.29,2.5) -- (-23.20,2.5);
+\draw[fill=white] (-26.68,2.5) circle (1.5pt);
+% eje
+\draw[gray!60] (-40,1.7) -- (5,1.7);
+\foreach \x in {-40,-30,-20,-10,0} {
+  \draw[gray!60] (\x,1.7) -- (\x,1.45);
+  \node[below] at (\x,1.35) {\x};
+}
+\node[anchor=north] at (-17.5,0.95) {Diferencia frente a $O$ (pp)};
+\node[anchor=west,font=\tiny] at (5.4,7.5) {$\pm5$ pp};
+\node[anchor=west,font=\tiny] at (-39,1.9) {$\bullet$ agrupado \quad $\circ$ por modelo};
+\end{tikzpicture}
+\caption{Efectos de $\sr-O$ (H1) y $\sd-O$ (H3) sobre la exactitud, en puntos porcentuales. Los puntos llenos son el contraste agrupado; los huecos, cada modelo. Las barras son IC del 95\,\% por bootstrap. La banda gris marca el margen de equivalencia de $\pm5$ pp para H1.}
+\Description{Gráfico de puntos e intervalos de confianza. Arriba, el efecto de S R2L menos O: agrupado en menos 4,0; OLMo-2 en menos 1,9; Llama-3.2 en menos 6,1 puntos porcentuales. Abajo, el efecto de S 1D menos O: agrupado en menos 30,2; OLMo-2 en menos 33,8; Llama-3.2 en menos 26,7. Una banda gris marca el margen de equivalencia de más o menos 5 puntos.}
+\label{fig:efectos}
+\end{figure}
+
+\begin{table}[!b]
+\caption{Contrastes principales y secundarios. $\Delta$ en puntos porcentuales de exactitud; IC del 95\,\% por bootstrap de conglomerados. Para H1 y H2, $p$ de Holm; para H3--H6, $p$ ajustada por Benjamini-Hochberg.}
+\label{tab:hipotesis}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Contraste & $\Delta$ & IC 95\,\% & $p$ \\
+\midrule
+H1: $\sr-O$ & $-4{,}0$ & $[-6{,}0;-2{,}1]$ & 0,0006 \\
+H2: interacción $N-B$ & $-3{,}9$ & $[-6{,}4;-1{,}3]$ & 0,003 \\
+H3: $\sd-O$ & $-30{,}2$ & $[-33{,}0;-27{,}4]$ & 0,0004 \\
+H4: interacción $D-B$ & $-32{,}7$ & $[-37{,}1;-28{,}5]$ & 0,0004 \\
+H5: OLMo $-$ Llama & $+4{,}2$ & $[+0{,}5;+7{,}9]$ & 0,038 \\
+H6: GSM8K $-$ MATH & $-0{,}8$ & $[-4{,}7;+3{,}1]$ & 0,70 \\
+\bottomrule
+\end{tabular}
+
+\smallskip
+\raggedright\scriptsize
+Nota: H5 es la diferencia entre los efectos de H1 en OLMo-2 y Llama-3.2. H6 es la diferencia entre los efectos de H1 en GSM8K y MATH. Los IC por modelo de H1 se recalcularon con las mismas funciones del análisis principal; por eso no coinciden réplica a réplica.
+\end{table}
+
+\subsection{H3 y H4: un token por dígito y dígitos separados}
+
+H3 no tenía dirección prevista. El resultado fue inequívoco: $\sd-O$ redujo la exactitud $30{,}2$ pp $[-33{,}0;-27{,}4]$ ($p$ ajustada $=0{,}0004$; OR $0{,}08$ $[0{,}06;0{,}11]$). La caída fue de $33{,}8$ pp en OLMo-2 y $26{,}7$ pp en Llama-3.2. Los pares discordantes muestran la asimetría: 16 pares en que solo $\sd$ acierta frente a 297 en que solo $O$ acierta en OLMo-2; 29 frente a 251 en Llama-3.2. La lectura del número se deterioró: entre 22,5 y 26,0\,\% de las respuestas con $\sd$ contienen un número a distancia de edición uno del entero forzado, frente a 1,2--2,3\,\% en $O$.
+
+H4 comparaba $D$ frente a $B$ entre familias. La interacción fue $-32{,}7$ pp $[-37{,}1;-28{,}5]$ ($p$ ajustada $=0{,}0004$). $D$ redujo la exactitud de OLMo-2 ($-53{,}2$ pp) y la de Llama-3.2 ($-27{,}4$ pp) mucho más que la de Qwen2.5 ($-11{,}7$ pp) y SmolLM2 ($-3{,}5$ pp). Pero $D$ cambia el texto y también perjudica a Qwen2.5, cuya segmentación de dígitos no cambia: parte del efecto es de notación. Las salidas muestran lecturas erróneas directas, como \texttt{<num>1 2 0</num>} interpretado como 1.200 y \texttt{<num>3 0</num>} como 3. H4 refuerza lo que ya muestra H3, pero no aísla la segmentación.
+
+\subsection{H5 y H6: heterogeneidad entre modelos y conjuntos}
+
+H5 preguntaba si el efecto de $\sr$ era distinto en OLMo-2 y Llama-3.2. La diferencia fue $+4{,}2$ pp $[+0{,}5;+7{,}9]$ ($p$ ajustada $=0{,}038$): Llama-3.2 pierde más. En la escala de odds, el término brazo $\times$ modelo no fue significativo (OR $0{,}68$ $[0{,}41;1{,}12]$, $p=0{,}13$). La heterogeneidad existe en la escala de diferencias, pero la evidencia es moderada y depende de la escala.
+
+H6 comparaba el efecto de $\sr$ en GSM8K y MATH. La diferencia fue $-0{,}8$ pp $[-4{,}7;+3{,}1]$ ($p$ ajustada $=0{,}70$), con un IC del 90\,\% de $[-4{,}0;+2{,}5]$ dentro de $\pm 5$ pp: el efecto es equivalente en los dos conjuntos. Los efectos individuales fueron $-4{,}3$ pp en GSM8K (507 problemas por modelo) y $-3{,}5$ pp en MATH (325 problemas, 316 de entrenamiento). La conclusión de H6 es una nula con equivalencia, no una falta de datos.
+
+\subsection{Calidad de las respuestas}
+
+Las 20.912 generaciones se completaron y evaluaron. No hubo fallos de generación ni desbordamientos de contexto. La tasa de indeterminadas en $O$ fue 18,8\,\% en OLMo-2, 17,2\,\% en Llama-3.2, 20,3\,\% en Qwen2.5 y 5,2\,\% en SmolLM2. Entre $O$ y $\sr$, la diferencia de indeterminadas fue menor de 5 pp en los dos modelos de bloques (1,8 pp en OLMo-2 y 2,2 pp en Llama-3.2), así que H1 no parece un artefacto de la extracción. En MATH, la causa dominante de indeterminadas fue la ausencia de un bloque \texttt{<final>} o \texttt{\textbackslash boxed} completo.
+
+\section{Discusión}
+\label{sec:discusion}
+
+\subsection{Qué indican los patrones}
+
+El resultado más claro no es que la segmentación alineada con los miles sea peor en general, sino que estos modelos dependen de su segmentación canónica. $\sr$ cambia solo los límites entre tokens y, aun así, reduce la exactitud de Llama-3.2; $\sd$ cambia a un token por dígito y destruye cerca de un tercio de los aciertos. La diferencia entre ambos brazos sugiere un gradiente: cuanto más se aleja la segmentación de la canónica, mayor es el perjuicio. Pero el diseño no puede separar ese gradiente de la familiaridad de la notación ni de la frecuencia de cada segmentación en el entrenamiento.
+
+En OLMo-2, $\sr$ fue equivalente a cero y $\sd$ fue catastrófico. Eso indica que no todos los modelos de bloques reaccionan igual: la alineación con los miles no basta para explicar el efecto. La heterogeneidad de H5 y el patrón de Llama-3.2 apuntan a que el contexto de entrenamiento importa tanto como el vocabulario.
+
+\subsection{Análisis de errores}
+
+La Tabla~\ref{tab:lectura} resume la fidelidad de lectura de los enteros forzados. En $\sr$, los modelos casi siempre repiten el número, pero lo reescriben con comas: 47,2\,\% en OLMo-2 y 67,4\,\% en Llama-3.2, frente a 2,4--3,3\,\% en $O$. Un bloque como \texttt{3}\,|~\texttt{414} se interpreta como «3,414». Las lecturas erróneas suben solo de 1,2 a 2,8\,\% en OLMo-2 y de 2,3 a 4,8\,\% en Llama-3.2, lo que explica como mucho alrededor de 1 pp del efecto de H1. La mayor parte del perjuicio de Llama-3.2 ocurre en salidas que leen bien el número: la exactitud pasa de 37,8 a 32,3\,\% en las respuestas sin un casi acierto. Es un fallo posterior en el razonamiento, no de percepción del número.
+
+
+
+En $\sd$, la lectura errónea es masiva: 22,5\,\% en OLMo-2 y 26,0\,\% en Llama-3.2. Los modelos pierden o añaden dígitos, y la exactitud cae a 8,7 y 10,2\,\%, respectivamente. Eso explica gran parte de H3. En $D$, el patrón es similar pero con espacios: \texttt{<num>1 2 0</num>} se lee como 1.200 y \texttt{<num>3 0</num>} como 3. La notación y la segmentación se confunden, y por eso H4 no permite atribuir el efecto solo a los tokens.
+
+Las respuestas indeterminadas también afectan la comparación. En Qwen2.5, $N$ aumenta la tasa 5,3 pp, lo que sugiere que las comas afectan la extracción además de la aritmética. En MATH, muchas indeterminadas provienen de soluciones sin un bloque final completo; el verificador no cubre toda la sintaxis. La codificación estricta cuenta esas respuestas como 0, y por eso se informan las sensibilidades sin indeterminadas y con formato estricto.
+
+\begin{table}[!b]
+\caption{Fidelidad de lectura de los enteros forzados. «Eco»: el entero aparece literal, con o sin comas. «Comas»: aparece escrito con comas. «Casi acierto»: no aparece, pero sí un número a distancia de edición uno. Porcentajes sobre las respuestas de cada brazo.}
+\label{tab:lectura}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}llrrr@{}}
+\toprule
+Modelo & Brazo & Eco & Comas & Casi acierto \\
+\midrule
+OLMo-2 & $O$ & 96,9 & 2,4 & 1,2 \\
+ & $\sr$ & 93,3 & 47,2 & 2,8 \\
+ & $\sd$ & 52,6 & 27,6 & 22,5 \\
+\midrule
+Llama-3.2 & $O$ & 93,1 & 3,3 & 2,3 \\
+ & $\sr$ & 90,2 & 67,4 & 4,8 \\
+ & $\sd$ & 61,3 & 43,3 & 26,0 \\
+\bottomrule
+\end{tabular}
+
+\smallskip
+\raggedright\scriptsize
+Nota: análisis exploratorio sobre 1.040 enteros cuya segmentación cambia entre $O$ y $\sr$. La tasa de casi aciertos en $O$ sirve como suelo de ruido.
+\end{table}
+
+\subsection{Memorización en Llama-3.2}
+
+El perjuicio de Llama-3.2 tiene una firma compatible con memorización. En GSM8K de la muestra $B$, Llama-3.2 acierta 54,4\,\% en entrenamiento y 30,2\,\% en prueba en la condición $O$: una ventaja de 24 pp. En entrenamiento pierde exactitud con cualquier cambio de la secuencia de tokens, incluidas las etiquetas sin comas: $B$ $-13{,}1$ pp, $N$ $-15{,}9$ pp y $\sr$ $-8{,}6$ pp. En prueba no pierde con ninguno: $+1{,}2$, $-1{,}2$ y $+5{,}8$ pp, con intervalos anchos. Los controles no muestran un patrón parecido. Es lo que se esperaría si el modelo recuerda respuestas de GSM8K y el cambio de tokens interrumpe ese recuerdo.
+
+OLMo-2 no muestra esa firma: su penalización por comas aparece en entrenamiento ($-6{,}4$ pp) y en prueba ($-4{,}7$ pp), y su efecto de $\sr$ es pequeño en ambos orígenes. La diferencia entre modelos no se explica por el tokenizador, que es el mismo tipo de bloques, sino por los datos y el entrenamiento. La comparación entre modelos es descriptiva, pero ayuda a descartar una explicación única basada en el vocabulario.
+
+La evidencia de memorización es indirecta. No se tuvo acceso a los datos de entrenamiento de Llama-3.2, y la muestra de prueba de $B$ tiene solo 95 problemas. La ventaja de 24 pp podría deberse en parte a la dificultad de los problemas, aunque los controles no muestran una brecha comparable. La hipótesis más defendible es que el efecto agrupado de H1 se apoya en Llama-3.2 y, dentro de él, en problemas de entrenamiento; no que $\sr$ perjudique a los modelos de bloques en general.
+
+\subsection{Limitaciones}
+
+\begin{enumerate}
+\item \textbf{Alineación frente a rareza.} $\sr$ es una segmentación no canónica. El diseño no puede separar el efecto de alinear los cortes con los miles del efecto de usar una secuencia poco frecuente en entrenamiento. $\sd$ acota la confusión, pero no la elimina.
+\item \textbf{Composición de la muestra.} El 89\,\% de $B$ es entrenamiento. El estrato limpio de prueba tiene 95 problemas y un efecto mínimo detectable de unos 12 pp; no permite confirmar ni descartar efectos de 4 pp. La muestra $B$ está enriquecida en enteros largos y no estima exactitud poblacional.
+\item \textbf{Sensibilidad de H2.} La interacción desaparece con reglas de formato estrictas. El resultado depende de cómo se evalúa el formato, y el control Qwen2.5 tiene una tasa elevada de indeterminadas. SmolLM2 está en el suelo (4\,\%) y aporta poco.
+\item \textbf{Alcance de los modelos.} Los cuatro modelos tienen 1--1,7 mil millones de parámetros, reciben un solo prompt y usan decodificación determinista. No se generaliza a modelos mayores, a muestreo, a otros prompts ni a ajuste fino.
+\item \textbf{Evaluador.} El verificador no cubre toda la sintaxis de MATH. La codificación estricta cuenta las indeterminadas como 0; las sensibilidades reducen el problema, pero no lo eliminan. No hay un libro de códigos de tipos de error ni anotación humana de las respuestas.
+\item \textbf{Multiplicidad y exploración.} Las hipótesis primarias y secundarias están corregidas; los análisis de origen, lectura y extracción son exploratorios y no llevan corrección. Sus intervalos son descriptivos.
+\end{enumerate}
+
+\subsection{Consideraciones éticas}
+
+El estudio usa problemas matemáticos públicos y no involucra participantes humanos; la revisión humana la realizaron los autores sobre el contenido de los conjuntos. No se recogieron datos personales. Llama-3.2 tiene acceso restringido y se usó bajo su licencia; los otros modelos tienen licencias abiertas. La ejecución consumió cerca de cinco horas de una RTX 3090 para 20.912 generaciones, un costo moderado pero no despreciable; no se midió el consumo energético.
+
+La principal consideración ética es la interpretación. Un resultado negativo o una diferencia pequeña no demuestran que un modelo sea seguro, justo o adecuado para tareas matemáticas. La muestra está enriquecida y los modelos son pequeños; convertir estos resultados en recomendaciones de despliegue sería un error. También hay un riesgo de contaminación de benchmarks: si los problemas de entrenamiento están en los datos del modelo, la exactitud puede reflejar memoria y no razonamiento. El estudio documenta el origen de los problemas y separa los análisis exploratorios para que esa distinción quede visible.
+
+La transparencia y la reproducibilidad se trataron como parte del diseño: el protocolo se congeló antes de generar, se conservaron hashes de datos y configuraciones, y se presentan los resultados contrarios a la hipótesis. El código y los artefactos están disponibles en el repositorio del proyecto.\footnote{\url{https://github.com/JuanBernal13/Proyecto-investigacion-nlp}}
+
+\section{Conclusiones y trabajo futuro}
+\label{sec:conclusiones}
+
+La pregunta era si cambiar solo la segmentación de los enteros modifica la exactitud de un modelo de lenguaje. La respuesta es sí, pero no en la dirección esperada. Alinear los tokens con los miles no mejoró a ninguno de los dos modelos de bloques: el efecto agrupado fue $-4{,}0$ pp, con OLMo-2 equivalente a cero y Llama-3.2 en $-6{,}1$ pp. El perjuicio de Llama-3.2 se concentra en problemas de entrenamiento y es compatible con la interrupción de respuestas memorizadas. Un token por dígito redujo la exactitud $30{,}2$ pp y produjo lecturas erróneas del número en 23--26\,\% de las respuestas. Las comas no mostraron la ventaja prevista y el resultado fue sensible a la regla de extracción.
+
+El aporte principal es metodológico: una manipulación que mantiene el texto y, en el brazo principal, el número de tokens, junto con controles negativos y un análisis preregistrado. Esa combinación permite afirmar que la secuencia de tokens, por sí sola, puede mover la exactitud; también muestra que el efecto no es una propiedad general del tokenizador, sino que depende del modelo y de su historia de entrenamiento.
+
+Quedan varias preguntas abiertas. La más importante es replicar H1 con problemas posteriores al corte de entrenamiento de los modelos, en un estudio nuevo y preregistrado, con al menos 600 pares por modelo. También conviene extender el diseño a modelos mayores, a otros tokenizadores y a decodificación con muestreo; construir un libro de códigos de errores con anotación humana; y evaluar si preservar la segmentación canónica en la interfaz mejora la robustez. Una intervención de entrenamiento con tokens numéricos específicos sería el paso siguiente para probar causalidad, no solo asociación.
+
+\setlength{\bibsep}{0pt}
+\renewcommand{\bibfont}{\scriptsize}
+\bibliographystyle{ACM-Reference-Format}
+\bibliography{references}
+
+\end{document}
