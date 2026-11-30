@@ -82,6 +82,19 @@ python scripts/run_study.py analyze --prepared v2
 
 En el pod 2 no hace falta el preflight: `git pull` trae los informes del pod 1 y la congelación. El pod 2 debe ser también RTX 3090.
 
+## 3b. Variante usada: un solo pod, A y B seguidos (2026-11-30)
+
+No había una segunda RTX 3090 en Community Cloud, así que A y B corren en el pod 1: cada modelo hace A y luego B, los cuatro modelos en paralelo (~9–10 h). Además, con A y B en la misma GPU, las variantes repetidas entre A y B (§6.6 del plan) miden determinismo sin mezclar diferencias de hardware.
+
+```bash
+# [pod 1, tras congelar y hacer git pull]
+nohup bash scripts/runpod/run_sets.sh A B > /workspace/logs/run_sets.log 2>&1 &
+tail -f /workspace/logs/run_sets.log      # termina con «TERMINADO» y deja /workspace/results_A.tgz y results_B.tgz
+bash scripts/runpod/status.sh             # detalle por modelo
+```
+
+`run_sets.sh` reintenta hasta 3 veces una ejecución que se corte (reanuda), y al final recoge, evalúa y empaqueta. **No para el pod**: la clave que RunPod pone dentro del pod no tiene permiso para ello. Pararlo a mano al terminar.
+
 ## 4. Cómo funciona el paralelismo
 
 `run_inference.py` permite una sola ejecución por copia del repositorio (bloqueo en `experiments/.inference.lock`). `launch.sh` crea una copia (git worktree, mismo commit) por ejecución en `/workspace/workers/<conjunto>/<modelo>/`, copia `generated/v2` y lanza cada ejecución en segundo plano con `setsid nohup`. Se puede cerrar la sesión SSH.
