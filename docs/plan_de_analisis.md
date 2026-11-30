@@ -265,6 +265,17 @@ Implementación (v1.2): `scripts/gpu_preflight.py`, por modelo y en la GPU del e
 
 1. **Precisión numérica:** prueba de humo por modelo en `float16`. Si aparecen salidas degeneradas (NaN, repeticiones, texto vacío), cambiar ese modelo a `bfloat16` y documentarlo.
    **Resultado (2026-11-29, RTX 3090, v1.3).** En `float16`, Qwen2.5 produjo solo `!` hasta el límite de 1.024 tokens en las 8 tareas (id 0 tras NaN; 0 % de `<final>`) y OLMo-2 dio salidas degeneradas (veredicto `switch_to_bfloat16`, 50 % de `<final>`); SmolLM2 pasó; Llama-3.2 no llegó a ejecutarse. El detector original no vio el caso de Qwen2.5 (la cadena de `!` no tiene espacios y cuenta como una sola palabra); se añadió la detección por carácter dominante. Se cambian **los cuatro** modelos a `bfloat16`, no solo los que fallaron: los cuatro se publican en `bfloat16` (`torch_dtype` de cada `config.json`) y, con precisión mixta, la precisión diferiría entre bloques y controles, que es justo la comparación de H2. Los informes en `float16` se conservan en `results/preflight_fp16/`.
+   **Piloto (2026-11-30, RTX 3090, `bfloat16`, 674 respuestas; no entra en ningún análisis confirmatorio).**
+
+   | Modelo | Respuestas | Correctas (reglas v1.3) | Indeterminadas (v1.3) | Correctas (v1.4) | Indeterminadas (v1.4) | Extracción tolerante (v1.4) |
+   |---|---:|---:|---:|---:|---:|---:|
+   | Qwen2.5-1.5B | 147 | 10 % | 76 % | 28 % | 5 % | 65 % |
+   | SmolLM2-1.7B | 147 | 3 % | 26 % | 6 % | 1 % | 12 % |
+   | OLMo-2-1B | 190 | 18 % | 62 % | 49 % | 7 % | 52 % |
+   | Llama-3.2-1B | 190 | 12 % | 57 % | 33 % | 2 % | 54 % |
+
+   Una muestra de respuestas extraídas con el último número y clasificadas `incorrect` confirma que ese número es la respuesta final que el propio modelo enuncia. **SmolLM2** responde casi siempre solo con `<final> N </final>` (22 tokens de media) aunque el prompt pide el razonamiento; se acepta como comportamiento del modelo, sin cambiar el prompt (v1.4), y se anota como límite de H2 (§11). OLMo-2 entra en bucles de razonamiento en 10 de 190 respuestas (llegan al límite de tokens); con v1.4 quedan `indeterminate` (`truncated_without_final`).
+
 2. **Determinismo:** repetir un 5 % aleatorio (semilla 2026) de tareas O del piloto por modelo. Se informa el porcentaje de salidas idénticas. Si es < 99 %, la variación de hardware forma parte del ruido y así se informa.
 3. **Código de análisis** probado con datos simulados en los que el efecto verdadero es conocido (0 y 5 puntos), comprobando la cobertura de los intervalos. **Hecho (2026-11-23)**: `results/analysis_validation_v1/validation.json`, 1.000 repeticiones por escenario, 600 problemas, 2.000 réplicas de bootstrap y de permutación (el análisis real usa 10.000). Criterio: cobertura dentro de 0,95 ± 0,017 y, sin efecto, tasa de rechazo dentro de 0,05 ± 0,017.
 
