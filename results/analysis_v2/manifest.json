@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "timestamp_utc": "2026-11-30T15:50:35.865678+00:00",
+  "confirmatory": true,
+  "notice": null,
+  "protocol_lock": {
+    "frozen": true,
+    "prepared": "v2",
+    "frozen_at": "2026-11-30T02:08:45.610586+00:00",
+    "changed": [],
+    "new_unlocked_files": [],
+    "reason": null
+  },
+  "inputs": {
+    "/Users/nico/doctorate/Proyecto-investigacion-nlp/experiments/v2/A/Qwen__Qwen2.5-1.5B-Instruct/results.sqlite3": "9cc8c8a426ab63dd5637338468598abfeb2f8e7b0d836214afa90f1aedc1dea9",
+    "/Users/nico/doctorate/Proyecto-investigacion-nlp/results/study/v2/eval_A/Qwen__Qwen2.5-1.5B-Instruct/evaluation.sqlite3": "19631a5b7cc6ce66f6be66b8cbf621ad36e491e31a18a5a0129da0fca0dec6df",
+    "/Users/nico/doctorate/Proyecto-investigacion-nlp/experiments/v2/B/Qwen__Qwen2.5-1.5B-Instruct/results.sqlite3": "dc54f8ffffa75117f7f372f42b8e1b7766859d86ea71c98b10d72d7ae9d88326",
+    "/Users/nico/doctorate/Proyecto-investigacion-nlp/results/study/v2/eval_B/Qwen__Qwen2.5-1.5B-Instruct/evaluation.sqlite3": "9617da92e15512ec61f5e1ee6f68d945ada024ec12115a99c1d5090e9a442bd9",
+    "/Users/nico/doctorate/Proyecto-investigacion-nlp/experiments/v2/A/HuggingFaceTB__SmolLM2-1.7B-Instruct/results.sqlite3": "a8c7d56beb3de06f7c6f60bc968c79dafcc0360a89b57a1b55303f0b43879390",
+    "/Users/nico/doctorate/Proyecto-investigacion-nlp/results/study/v2/eval_A/HuggingFaceTB__SmolLM2-1.7B-Instruct/evaluation.sqlite3": "66eea180e79a7ef93327cd547f965d439285fff2ab3d6c5ff6668cc7c7132421",
+    "/Users/nico/doctorate/Proyecto-investigacion-nlp/experiments/v2/B/HuggingFaceTB__SmolLM2-1.7B-Instruct/results.sqlite3": "438cd2a07aa86e6e3f814476bdac43bd15fab140795e7a46917fc9935d4c8412",
+    "/Users/nico/doctorate/Proyecto-investigacion-nlp/results/study/v2/eval_B/HuggingFaceTB__SmolLM2-1.7B-Instruct/evaluation.sqlite3": "6bbb1a32ebe1dfdedc4f08f3dd8f1dd6d983f2fc5d2d0583357f5c185c8603bc",
+    "/Users/nico/doctorate/Proyecto-investigacion-nlp/experiments/v2/A/allenai__OLMo-2-0425-1B-Instruct/results.sqlite3": "f7ffe5a5a73966eb34b28793afe8eb202587b39e504685a7eb84a6afafd0a918",
+    "/Users/nico/doctorate/Proyecto-investigacion-nlp/results/study/v2/eval_A/allenai__OLMo-2-0425-1B-Instruct/evaluation.sqlite3": "c46d4d32c73cd584d95d89289a1b1bcdabd2ec6fce9166bf4d43af2263293836",
+    "/Users/nico/doctorate/Proyecto-investigacion-nlp/experiments/v2/B/allenai__OLMo-2-0425-1B-Instruct/results.sqlite3": "2817932529ab76301f41790a9a6938032ba4c824ef0d1b9ef37a13ec3310b494",
+    "/Users/nico/doctorate/Proyecto-investigacion-nlp/results/study/v2/eval_B/allenai__OLMo-2-0425-1B-Instruct/evaluation.sqlite3": "51cbdc4b9389cb21ca621d07b628c6535d8a11a5818c78d22a51053b11ff271f",
+    "/Users/nico/doctorate/Proyecto-investigacion-nlp/experiments/v2/A/meta-llama__Llama-3.2-1B-Instruct/results.sqlite3": "5b8eb8963bfcc550b9de2190048c63ae07a83775a075442356b53d8faa334a06",
+    "/Users/nico/doctorate/Proyecto-investigacion-nlp/results/study/v2/eval_A/meta-llama__Llama-3.2-1B-Instruct/evaluation.sqlite3": "27c0432064098852cf685d75b628c9693984d13b17208e97bb6cc80707e032da",
+    "/Users/nico/doctorate/Proyecto-investigacion-nlp/experiments/v2/B/meta-llama__Llama-3.2-1B-Instruct/results.sqlite3": "275f09869385a27ff65d11cb248eaa473468e971162c89e7599befc83bf0a83e",
+    "/Users/nico/doctorate/Proyecto-investigacion-nlp/results/study/v2/eval_B/meta-llama__Llama-3.2-1B-Instruct/evaluation.sqlite3": "25487770947a6397a6b18fbc9d2c370bd021bc77207909563065a33f58b48c8a"
+  },
+  "code_hashes": {
+    "src/analysis/__init__.py": "140cbdc0441d860b4b82933596a79c4d5a6663f007a48ccbfdc3cd3c3b6b6de0",
+    "src/analysis/data.py": "892fa20b940f370d5014c6afe5b6fb86860a51863807df231ff2c06757a27470",
+    "src/analysis/stats.py": "8c1f4ad1439310a8d8f46a585a3788f82f8abeaab044c7cd18cfce1652a0f25f",
+    "src/analysis/plan.py": "0250d331c9937d2221e01208c84114feb1713ec1930770537b3489fe08b525f5",
+    "src/analysis/power.py": "907908f589da2ff79f6b81eb602a46eb52f8cabe6e4a46bd786593d42e3c2af1",
+    "scripts/analyze_results.py": "8ed1ab7910fb3f2c7d7ee817c5f79fe260a7af0e85c6a3238afecaebe163bca3",
+    "configs/analysis.json": "7511437dd4f18ad9de1707f166e008480538c9b556753e81d5239e298b5150a5",
+    "configs/models.json": "20a06ed44e0f94528fbe6557b34baff15bb38b9e6f82c5bc8a3950ec2b5b539a"
+  },
+  "plan_sha256": "b71f5a05468fe5642acdc25ee866d534e3dabd044db752061e2f98f77e6f888b",
+  "outputs": {
+    "results.json": "ab41d41abd39723791a5682d1b04ceb3b6666571de1005c71b691a60dfd14f81",
+    "analysis_table.csv": "a642a26a9fd3f5df9f0ee71d7f6d1da3db24c5c71898f37c5b48d3996ecc77ab"
+  }
+}
