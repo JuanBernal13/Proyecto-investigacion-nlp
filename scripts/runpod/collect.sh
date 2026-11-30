@@ -10,7 +10,7 @@ for wt in "$WORKERS/$SET"/*; do
   [ -d "$wt" ] || continue
   s=$(basename "$wt"); model=${s//__//}
   src="$wt/experiments/$PREPARED/$SET/$s"; dst="$REPO/experiments/$PREPARED/$SET/$s"
-  if pgrep -f -- "--set $SET --model $model" >/dev/null; then say "$model: sigue en marcha, no se copia"; continue; fi
+  if running "$SET" "$model"; then say "$model: sigue en marcha, no se copia"; continue; fi
   [ -f "$src/results.sqlite3" ] || { say "$model: sin resultados"; continue; }
   if [ -e "$dst" ]; then
     cmp -s "$src/results.sqlite3" "$dst/results.sqlite3" && { say "$model: ya copiado"; continue; }

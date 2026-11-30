@@ -11,8 +11,8 @@ for wt in "$WORKERS"/*/*; do
   [ -d "$wt" ] || continue
   set_name=$(basename "$(dirname "$wt")"); s=$(basename "$wt"); model=${s//__//}
   db="$wt/experiments/$PREPARED/$set_name/$s/results.sqlite3"
-  running=$(pgrep -f -- "--set $set_name --model $model" >/dev/null && echo corriendo || echo parado)
-  "$PY" - "$db" "$set_name" "$model" "$running" <<'EOF'
+  state=$(running "$set_name" "$model" && echo corriendo || echo parado)
+  "$PY" - "$db" "$set_name" "$model" "$state" <<'EOF'
 import sqlite3, sys, pathlib
 db, set_name, model, running = sys.argv[1:]
 counts = {}

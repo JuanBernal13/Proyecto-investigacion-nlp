@@ -23,7 +23,7 @@ HEAD=$(git -C "$REPO" rev-parse HEAD)
 
 for model in "${MODELS[@]}"; do
   s=$(slug "$model"); wt="$WORKERS/$SET/$s"; log="$LOGS/$SET-$s.log"
-  if pgrep -f -- "--set $SET --model $model" >/dev/null; then say "$model ($SET): ya está en marcha, se salta"; continue; fi
+  if running "$SET" "$model"; then say "$model ($SET): ya está en marcha, se salta"; continue; fi
   if [ ! -d "$wt" ]; then
     git -C "$REPO" worktree add --detach "$wt" "$HEAD" >/dev/null
     if [ -d "$REPO/data/study/generated/$PREPARED" ]; then
