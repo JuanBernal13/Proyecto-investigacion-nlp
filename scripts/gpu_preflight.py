@@ -9,6 +9,7 @@ Genera cada tarea DOS veces y comprueba:
   - coste: tokens/s, segundos por tarea y memoria GPU máxima.
 En modelos de bloques incluye dos tareas S_R2L para probar la segmentación forzada en GPU.
 Escribe results/preflight/<modelo>.json (nunca sobrescribe). Veredicto: pass | switch_to_bfloat16 | investigate.
+En bfloat16 (v1.4) solo bloquean los fallos numéricos (salida vacía o de un carácter); los bucles se informan.
 """
 from __future__ import annotations
 
@@ -28,17 +29,22 @@ from src.analysis.stats import rng_for  # noqa: E402
 from src.transformations.core import require  # noqa: E402
 
 
-def degenerate(text: str) -> bool:
+def degeneracy(text: str) -> str | None:
+    """'empty' | 'single_char' (fallo numérico: NaN -> id 0, '!!!!…') | 'repetition' (bucle de texto) | None."""
     words = text.split()
     if not words:
-        return True
+        return 'empty'
     # Un solo carácter dominante sin espacios ('!!!!…', id 0 tras NaN en float16) es una única «palabra»
     # y escapa a los 4-gramas: se detecta por caracteres (plan v1.3).
     chars = ''.join(words)
     if len(chars) >= 40 and Counter(chars).most_common(1)[0][1] / len(chars) > 0.5:
-        return True
+        return 'single_char'
     grams = [tuple(words[i:i + 4]) for i in range(len(words) - 3)]
-    return len(grams) >= 40 and 1 - len(set(grams)) / len(grams) > 0.5
+    return 'repetition' if len(grams) >= 40 and 1 - len(set(grams)) / len(grams) > 0.5 else None
+
+
+def degenerate(text: str) -> bool:
+    return degeneracy(text) is not None
 
 
 def choose(tasks: list[dict[str, Any]], n: int, seed: int) -> list[dict[str, Any]]:
@@ -55,16 +61,23 @@ def preflight(tasks: list[dict[str, Any]], backend: Any) -> dict[str, Any]:
         first, second = backend.generate(task), backend.generate(task)
         require(first['status'] == second['status'] == 'generated', f"Sin generación: {task['variant_id']}")
         rows.append({'variant_id': task['variant_id'], 'identical': first['output_token_ids'] == second['output_token_ids'],
-                     'degenerate': degenerate(first['text']), 'has_final': '<final>' in first['text'] and '</final>' in first['text'],
+                     'degenerate': degenerate(first['text']), 'degeneracy': degeneracy(first['text']), 'has_final': '<final>' in first['text'] and '</final>' in first['text'],
                      'output_tokens': first['output_tokens'], 'reached_token_limit': first['reached_token_limit'],
                      'seconds': first['generation_seconds'], 'tokens_per_second': first['tokens_per_second'],
                      'peak_cuda_allocated_bytes': first['peak_cuda_allocated_bytes'], 'text_head': first['text'][:300]})
     degenerate_n = sum(r['degenerate'] for r in rows)
-    verdict = ('pass' if not degenerate_n else
-               'switch_to_bfloat16' if backend.metadata.get('dtype') == 'torch.float16' else 'investigate')
+    numeric_n = sum(r['degeneracy'] in ('empty', 'single_char') for r in rows)
+    loops_n = sum(r['degeneracy'] == 'repetition' for r in rows)
+    # v1.4: en float16 cualquier salida degenerada pide bfloat16 (como antes). En bfloat16 (rango de float32, sin
+    # desbordamiento) solo los síntomas de fallo numérico bloquean; los bucles de razonamiento son conducta del
+    # modelo: se cuentan aquí y en el estudio quedan indeterminate (truncated_without_final).
+    if backend.metadata.get('dtype') == 'torch.float16':
+        verdict = 'switch_to_bfloat16' if degenerate_n else 'pass'
+    else:
+        verdict = 'investigate' if numeric_n else 'pass'
     peaks = [r['peak_cuda_allocated_bytes'] for r in rows if r['peak_cuda_allocated_bytes']]
     return {'verdict': verdict, 'tasks': len(rows), 'deterministic': sum(r['identical'] for r in rows),
-            'degenerate': degenerate_n, 'final_tag_rate': sum(r['has_final'] for r in rows) / len(rows),
+            'degenerate': degenerate_n, 'numeric_failures': numeric_n, 'repetition_loops': loops_n, 'final_tag_rate': sum(r['has_final'] for r in rows) / len(rows),
             'token_limit_hits': sum(r['reached_token_limit'] for r in rows),
             'mean_seconds_per_task': statistics.mean(r['seconds'] for r in rows),
             'mean_tokens_per_second': statistics.mean(r['tokens_per_second'] or 0 for r in rows),

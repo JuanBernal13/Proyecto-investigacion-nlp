@@ -248,6 +248,10 @@ def test_preflight_verdicts() -> None:
     # Qwen2.5 en float16 (RTX 3090, 2026-11-29): 1.024 tokens de '!' sin espacios.
     assert gpu.preflight(tasks, Backend(['!' * 1024]))['verdict'] == 'switch_to_bfloat16'
     assert not gpu.degenerate('Total: 1000000 + 2000000 = 3000000. <final>3000000</final>')
+    # v1.4: en bfloat16 un bucle de razonamiento se informa pero no bloquea; un fallo numérico sí.
+    looped = gpu.preflight(tasks, Backend([loop], dtype='torch.bfloat16'))
+    assert looped['verdict'] == 'pass' and looped['repetition_loops'] == 4 and looped['numeric_failures'] == 0
+    assert gpu.preflight(tasks, Backend(['!' * 1024], dtype='torch.bfloat16'))['verdict'] == 'investigate'
     assert gpu.preflight(tasks, Backend([''], dtype='torch.bfloat16'))['verdict'] == 'investigate'
     assert gpu.preflight(tasks, Backend(['<final>1</final>'], vary=True))['deterministic'] == 0
 
