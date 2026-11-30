@@ -155,6 +155,10 @@ Ninguna exclusión se basa en resultados de los modelos.
 > 2. Varias etiquetas: la última completa (`last_final_tag`; la misma regla que MATH).
 > 3. Ninguna: la línea final «Final answer: …» (como antes) o, si no existe, el último número del texto (`last_number_fallback`), **solo si la respuesta terminó sola**. Una respuesta cortada por `max_new_tokens` queda `indeterminate` (`truncated_without_final`): su último número sería casual (p. ej. un bucle).
 > 4. Se admite un `$` inicial y un punto final alrededor del número (`$60,000.`); el resto sigue igual (sin unidades ni porcentajes).
+> 5. Si el contenido de la etiqueta no es un número limpio (`13,000 steps`, `8000 + 6000 = 14000`, `\boxed{45} dollars`), se toma su último número (`tag_last_number`).
+> 6. Antes de extraer, `<num>…</num>` copiado del enunciado se lee como lo define el prompt: un entero cuyos espacios son formato (`<num>12 0 0 0</num>` = 12000). Sin esto, el respaldo leería «0» y penalizaría solo la condición D.
+>
+> Límite conocido: si el modelo escribe un número con dígitos separados **sin** etiquetas (`1 2 0 0 0`), el respaldo toma el último dígito. Afecta sobre todo a D; la tasa de respaldos por condición y la sensibilidad 6 lo hacen visible.
 >
 > `indeterminate` sigue contando como 0. Cada evaluación guarda la regla usada (`extraction`), se informa la tasa de respaldos tolerantes por condición y modelo, y la sensibilidad 6 repite H1 y H2 con las reglas de v1.3.
 
@@ -201,7 +205,7 @@ Se informan junto al análisis primario. No sustituyen su conclusión; una discr
 3. H1 con el término brazo × origen (train/test). Una interacción indicaría que la memorización modula el efecto.
 4. Cotas de peor y mejor caso si los fallos superan el 2 % (§9).
 5. H1 y H2 sin los modelos que hayan cambiado a `bfloat16` (§10.1), si alguno lo hizo. **v1.3: no aplicable.** Los cuatro modelos usan `bfloat16`, así que no quedan modelos de ambas familias; la precisión ya no difiere entre familias y no puede confundir H2.
-6. **(v1.4)** H1 y H2 con las reglas de extracción estrictas de v1.3: las respuestas extraídas con `last_final_tag` o `last_number_fallback` cuentan como 0. Si la conclusión cambia, el efecto depende de cómo se evalúa el formato y así se informa.
+6. **(v1.4)** H1 y H2 con las reglas de extracción estrictas de v1.3: las respuestas extraídas con `last_final_tag`, `last_number_fallback` o `tag_last_number` cuentan como 0. Si la conclusión cambia, el efecto depende de cómo se evalúa el formato y así se informa.
 
 ### 6.6 Variantes repetidas (v1.2)
 

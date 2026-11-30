@@ -69,13 +69,23 @@ def test_extraction_priority_and_fallback() -> None:
     ('No number at all', 'indeterminate', 'no_final_answer'),
     ('<final>$1,000</final>', 'correct', 'exact_rational'),
     ('<final>1000.</final>', 'correct', 'exact_rational'),
-    ('<final>1000 dollars</final>', 'indeterminate', 'prediction_numeric_parse'),
+    ('<final>1000 dollars</final>', 'correct', 'exact_rational'),
+    ('<final>So he made 500 + 500 = 1000 dollars.</final>', 'correct', 'exact_rational'),
+    ('<final>$<num>1 0 0 0</num></final>', 'correct', 'exact_rational'),
+    ('The total is <num>1 0 0 0</num>.', 'correct', 'exact_rational'),
+    ('<final>The shop made a loss.</final>', 'indeterminate', 'prediction_numeric_parse'),
     ('<final>1,00</final>', 'indeterminate', 'prediction_numeric_parse'),
     ('<final>1000.000000000000001</final>', 'incorrect', 'exact_rational'),
 ])
 def test_gsm_classification(response: str, classification: str, reason: str) -> None:
     result = evaluate('GSM8K', response, {'answer': '1000', 'solution': 'reason\n#### 1,000'}, CONFIG)
     assert (result['classification'], result['reason']) == (classification, reason)
+
+
+def test_num_tags_read_as_the_prompt_defines() -> None:
+    from src.evaluation.core import normalize_num_tags
+    assert normalize_num_tags('<num>12 0 0 0</num> and <num>3,500</num>') == '12000 and 3,500'
+    assert extract_prediction('so it is <num>1 2 3 4 5</num>', 'GSM8K') == ('12345', 'last_number_fallback')
 
 
 def test_truncated_answers_get_no_last_number() -> None:

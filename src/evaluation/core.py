@@ -47,8 +47,15 @@ def extract_boxed(text: str) -> str:
 
 # Extracciones añadidas en el plan v1.4 (más tolerantes con el formato); el análisis las cuenta como fallo en la
 # sensibilidad 6 para reproducir las reglas estrictas de v1.3.
-LENIENT_EXTRACTIONS = frozenset({'last_final_tag', 'last_number_fallback'})
+LENIENT_EXTRACTIONS = frozenset({'last_final_tag', 'last_number_fallback', 'tag_last_number'})
 NUMBER = re.compile(r'-?\d[\d,]*(?:\.\d+)?')
+NUM_TAG = re.compile(r'<num>\s*(\d[\d ,]*?)\s*</num>')
+
+
+def normalize_num_tags(text: str) -> str:
+    """v1.4: <num>…</num> copiado del enunciado se lee como define el prompt (un entero; los espacios entre
+    dígitos son formato): '<num>12 0 0 0</num>' -> '12000', '<num>12,000</num>' -> '12,000'."""
+    return NUM_TAG.sub(lambda m: re.sub(r'(?<=\d) +(?=\d)', '', m[1]), text)
 
 
 def extract_prediction(text: str, dataset: str, truncated: bool = False) -> tuple[str, str]:
@@ -57,6 +64,7 @@ def extract_prediction(text: str, dataset: str, truncated: bool = False) -> tupl
     GSM8K (v1.4): una etiqueta completa -> esa; varias -> la última completa; ninguna -> línea «Final answer» o,
     si la respuesta terminó sola (no cortada por el límite de tokens), el último número del texto.
     """
+    text = normalize_num_tags(text)
     tags = [m[1].strip() for m in re.finditer(r'<final>((?:(?!<final>|</final>).)*)</final>', text, re.DOTALL)]
     if dataset == 'MATH':
         if tags and tags[-1]:
@@ -178,7 +186,15 @@ def evaluate(dataset: str, response: str, reference: dict[str, Any], config: dic
             try:
                 predicted = numeric_value(prediction)
             except (ExtractionError, ValueError, ZeroDivisionError) as exc:
-                return indeterminate('prediction_numeric_parse', error=str(exc), **details)
+                # v1.4: la respuesta trae texto o cuentas ('14000 steps', '8000 + 6000 = 14000'): último número.
+                numbers = NUMBER.findall(prediction)
+                try:
+                    predicted = numeric_value(numbers[-1].rstrip(',')) if numbers else None
+                except (ExtractionError, ValueError, ZeroDivisionError):
+                    predicted = None
+                if predicted is None:
+                    return indeterminate('prediction_numeric_parse', error=str(exc), **details)
+                details = {**details, 'extraction': 'tag_last_number', 'fallback_used': True}
             return {'classification': 'correct' if gold == predicted else 'incorrect',
                     'reason': 'exact_rational', 'reference_normalized': str(gold),
                     'prediction_normalized': str(predicted), **details}
