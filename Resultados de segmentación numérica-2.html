@@ -1,0 +1,720 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Resultados de segmentación numérica</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+/* Layout: una columna de lectura (~48rem). Cada hipótesis es un bloque con la misma anatomía; los gráficos son filas HTML sobre una escala común. */
+:root {
+  --bg: #f6f7f9;
+  --surface: #ffffff;
+  --fg: #15181d;
+  --muted: #5b626e;
+  --line: #dde1e7;
+  --band: #eceff3;
+  --chunked: #2a78d6;
+  --digit: #eb6834;
+  --pooled: #15181d;
+  --bad: #a8302c;
+  --bad-bg: #fbeceb;
+  --good: #1d6f1d;
+  --good-bg: #e6f3e6;
+  --warn: #7f5300;
+  --warn-bg: #fbf0d6;
+  --font-display: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-body: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #121418; --surface: #1a1d23; --fg: #e8eaee; --muted: #a2a9b4; --line: #2c3139; --band: #22262d;
+    --chunked: #3987e5; --digit: #d95926; --pooled: #e8eaee;
+    --bad: #f29a94; --bad-bg: #3a2023; --good: #86d486; --good-bg: #1c3020; --warn: #f0c25a; --warn-bg: #362c15;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #121418; --surface: #1a1d23; --fg: #e8eaee; --muted: #a2a9b4; --line: #2c3139; --band: #22262d;
+  --chunked: #3987e5; --digit: #d95926; --pooled: #e8eaee;
+  --bad: #f29a94; --bad-bg: #3a2023; --good: #86d486; --good-bg: #1c3020; --warn: #f0c25a; --warn-bg: #362c15;
+  color-scheme: dark;
+}
+
+body { background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 16px; line-height: 1.6; }
+main {
+  max-width: 48rem; margin: 0 auto;
+  padding-block: 2.5rem 4rem;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex; flex-direction: column; gap: 3rem;
+}
+section { display: flex; flex-direction: column; gap: 1rem; min-width: 0; }
+h1, h2, h3, h4 { font-family: var(--font-display); line-height: 1.2; text-wrap: balance; margin: 0; }
+h1 { font-size: 2.1rem; font-weight: 600; letter-spacing: -0.01em; }
+h2 { font-size: 1.45rem; font-weight: 600; }
+h3 { font-size: 1.2rem; font-weight: 600; }
+h4 { font-size: .8rem; font-weight: 600; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); font-family: var(--font-body); }
+p { margin: 0; max-width: 66ch; }
+ul, ol { margin: 0; padding-left: 1.25rem; display: flex; flex-direction: column; gap: .4rem; max-width: 66ch; }
+a { color: var(--chunked); }
+a:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--chunked); outline-offset: 2px; border-radius: 3px; }
+code { font-family: var(--font-mono); font-size: .88em; }
+.eyebrow { font-size: .75rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+.lede { font-size: 1.1rem; color: var(--muted); }
+.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.small { font-size: .875rem; color: var(--muted); }
+
+header { display: flex; flex-direction: column; gap: .75rem; }
+.meta { display: flex; flex-wrap: wrap; gap: .4rem 1rem; font-size: .85rem; color: var(--muted); }
+
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 1.25rem 1.4rem; display: flex; flex-direction: column; gap: .75rem; }
+.panel ol { gap: .6rem; }
+.panel li::marker { font-family: var(--font-mono); color: var(--muted); }
+
+.chip { display: inline-flex; align-items: center; gap: .35rem; font-size: .78rem; font-weight: 600; padding: .15rem .6rem; border-radius: 999px; white-space: nowrap; }
+.chip.good { color: var(--good); background: var(--good-bg); }
+.chip.bad { color: var(--bad); background: var(--bad-bg); }
+.chip.warn { color: var(--warn); background: var(--warn-bg); }
+.chip.neutral { color: var(--muted); background: var(--band); }
+
+/* Tokens de ejemplo */
+.tokens { display: inline-flex; flex-wrap: wrap; gap: 3px; font-family: var(--font-mono); font-size: .85rem; vertical-align: middle; }
+.tok { padding: .05rem .35rem; border: 1px solid var(--line); border-radius: 4px; background: var(--bg); }
+.tok.tag { color: var(--muted); }
+
+.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: .9rem; }
+th, td { text-align: left; padding: .6rem .8rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: .72rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 600; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td.r, th.r { text-align: right; }
+td .sub { display: block; font-size: .8rem; color: var(--muted); margin-top: .15rem; }
+
+/* Índice de hipótesis */
+.index { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); overflow: hidden; }
+.index a { display: grid; grid-template-columns: 2.6rem minmax(0, 1fr) auto; gap: .9rem; align-items: center; padding: .7rem 1rem; color: var(--fg); text-decoration: none; border-bottom: 1px solid var(--line); }
+.index a:last-child { border-bottom: 0; }
+.index a:hover { background: var(--band); }
+.index .claim-short { min-width: 0; }
+.index .claim-short small { display: block; color: var(--muted); font-size: .78rem; }
+.hid { font-family: var(--font-mono); font-weight: 500; font-size: .85rem; color: var(--muted); }
+.legend-verdicts { display: grid; gap: .55rem; }
+.legend-verdicts div { display: grid; grid-template-columns: 11.5rem minmax(0, 1fr); gap: .8rem; align-items: baseline; font-size: .9rem; }
+
+/* Bloque de hipótesis */
+.hyp { display: flex; flex-direction: column; gap: 1.1rem; padding-top: 2rem; border-top: 1px solid var(--line); scroll-margin-top: 1rem; }
+.hyp-head { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .8rem; }
+.hyp-head .hid { font-size: 1rem; color: var(--fg); border: 1px solid var(--line); border-radius: 6px; padding: .05rem .45rem; background: var(--surface); }
+.hyp-head h3 { flex: 1 1 16rem; }
+.role { font-size: .75rem; color: var(--muted); text-transform: uppercase; letter-spacing: .07em; font-weight: 600; }
+.claim { font-size: 1.05rem; border-left: 3px solid var(--line); padding-left: 1rem; }
+.claim strong { font-weight: 600; }
+.why-how { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 1.25rem; }
+.why-how > div { display: flex; flex-direction: column; gap: .4rem; min-width: 0; }
+.why-how p { font-size: .95rem; }
+
+.checks { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.check { display: grid; grid-template-columns: minmax(0, 15rem) 5.5rem minmax(0, 1fr); gap: .9rem; padding: .7rem 1rem; border-bottom: 1px solid var(--line); align-items: start; font-size: .9rem; }
+.check:last-child { border-bottom: 0; }
+.check .q { font-weight: 600; }
+.ans { display: inline-flex; justify-content: center; font-size: .75rem; font-weight: 600; padding: .1rem .5rem; border-radius: 6px; border: 1px solid var(--line); color: var(--fg); background: var(--bg); white-space: nowrap; }
+.ans.unsure { border-style: dashed; color: var(--muted); }
+
+.verdict { display: flex; flex-direction: column; gap: .5rem; padding: 1rem 1.2rem; border-radius: 10px; }
+.verdict.good { background: var(--good-bg); }
+.verdict.bad { background: var(--bad-bg); }
+.verdict.warn { background: var(--warn-bg); }
+.verdict p { max-width: none; }
+.verdict .label { font-weight: 600; }
+
+.subblock { display: flex; flex-direction: column; gap: 1rem; padding: 1.2rem 0 0; }
+.two-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 1rem; }
+.two-col > div { min-width: 0; display: flex; flex-direction: column; gap: .5rem; }
+.callout { border-left: 3px solid var(--chunked); padding: .2rem 0 .2rem 1rem; }
+
+/* Gráficos de intervalo */
+.chart { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 1rem 1.1rem 1.1rem; display: flex; flex-direction: column; gap: .25rem; min-width: 0; }
+.legend { display: flex; flex-wrap: wrap; gap: .4rem 1.1rem; font-size: .8rem; color: var(--muted); margin-bottom: .5rem; }
+.legend span { display: inline-flex; align-items: center; gap: .4rem; }
+.key { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.key.hollow { background: var(--surface) !important; border: 2px solid var(--muted); box-sizing: border-box; }
+.frow { display: grid; grid-template-columns: minmax(0, 11rem) minmax(0, 1fr) 8.5rem; align-items: center; column-gap: .9rem; min-height: 2rem; border-radius: 6px; }
+.frow[data-tip]:hover, .frow[data-tip]:focus-visible { background: var(--band); }
+.fhead { grid-column: 1 / -1; font-weight: 600; font-size: .85rem; padding-top: .6rem; }
+.flabel { font-size: .85rem; text-align: right; }
+.flabel.strong { font-weight: 600; }
+.fval { font-family: var(--font-mono); font-size: .75rem; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; line-height: 1.35; }
+.fplot { position: relative; height: 1.9rem; }
+.frow.two .fplot { height: 2.5rem; }
+.fplot > * { position: absolute; }
+.band { top: 0; bottom: 0; background: var(--band); }
+.frow[data-tip]:hover .band, .frow[data-tip]:focus-visible .band { background: var(--line); }
+.grid { top: 0; bottom: 0; width: 1px; background: var(--line); }
+.zero { top: 0; bottom: 0; width: 1px; background: var(--muted); }
+.ci { height: 2px; border-radius: 2px; transform: translateY(-50%); }
+.ci.faint { opacity: .55; }
+.dot { width: 10px; height: 10px; border-radius: 50%; transform: translate(-50%, -50%); box-shadow: 0 0 0 2px var(--surface); }
+.dot.big { width: 12px; height: 12px; }
+.dot.hollow { background: var(--surface) !important; border: 2px solid currentColor; box-sizing: border-box; }
+.axis .fplot { height: 1.4rem; }
+.tick { top: .2rem; transform: translateX(-50%); font-family: var(--font-mono); font-size: .7rem; color: var(--muted); }
+.axis-note { font-size: .75rem; color: var(--muted); text-align: center; }
+
+#tip { position: fixed; z-index: 20; pointer-events: none; background: var(--surface); color: var(--fg); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 6px 20px rgba(0,0,0,.12); padding: .55rem .7rem; font-size: .8rem; line-height: 1.45; max-width: 18rem; }
+#tip strong { display: block; font-weight: 600; margin-bottom: .1rem; }
+
+footer { border-top: 1px solid var(--line); padding-top: 1.25rem; font-size: .85rem; color: var(--muted); display: flex; flex-direction: column; gap: .4rem; }
+
+@media (max-width: 640px) {
+  .check { grid-template-columns: minmax(0, 1fr) auto; }
+  .check .d { grid-column: 1 / -1; }
+  .legend-verdicts div { grid-template-columns: 1fr; gap: .2rem; }
+}
+@media (max-width: 560px) {
+  h1 { font-size: 1.7rem; }
+  .index a { grid-template-columns: 2.2rem minmax(0, 1fr); }
+  .index .chip { grid-column: 2; justify-self: start; }
+  .frow { grid-template-columns: minmax(0, 1fr) auto; row-gap: .1rem; padding-block: .2rem; }
+  .flabel { text-align: left; }
+  .fplot { grid-column: 1 / -1; }
+  .axis .flabel, .axis .fval { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<main>
+  <header>
+    <div class="eyebrow">Proyecto de investigación NLP · estudio v2 · análisis confirmatorio</div>
+    <h1>Resultados de segmentación numérica</h1>
+    <p class="lede">¿Cambia la exactitud de un modelo de lenguaje cuando cambia solo la forma en que se parten en tokens los números de un problema, con el texto idéntico?</p>
+    <div class="meta">
+      <span>Análisis del 30 nov 2026</span>
+      <span>Protocolo congelado <code>protocol-v1</code></span>
+      <span>Commit <code>1f4e53e</code></span>
+      <span>4 modelos · 1.376 problemas · 20.912 generaciones</span>
+    </div>
+  </header>
+
+  <section class="panel" aria-labelledby="resumen">
+    <h2 id="resumen">En resumen</h2>
+    <ol>
+      <li><strong>Alinear los tokens con los miles no ayuda.</strong> La mejora prevista (H1) no aparece en ningún modelo; el resultado va en sentido contrario: −4,0 pp. El efecto viene de Llama-3.2 (−6,1 pp); en OLMo-2 es equivalente a cero.</li>
+      <li><strong>El perjuicio de Llama parece memorización.</strong> Solo aparece en problemas de entrenamiento, y allí cualquier cambio de tokens le hace perder exactitud. Falta saber si existe en problemas no vistos.</li>
+      <li><strong>La prueba con comas (H2) queda sin conclusión.</strong> Las comas perjudican a los modelos de bloques y no a los controles, pero el resultado cambia al evaluar el formato con reglas estrictas.</li>
+      <li><strong>Un token por dígito, o dígitos separados, es catastrófico</strong> para los modelos de bloques (−30 pp o más): leen mal los números.</li>
+      <li><strong>Los datos son limpios.</strong> Cero fallos de generación y determinismo del 100 % entre ejecuciones.</li>
+    </ol>
+  </section>
+
+  <section aria-labelledby="condiciones">
+    <h2 id="condiciones">Qué se comparó</h2>
+    <p>OLMo-2-1B y Llama-3.2-1B parten los números en bloques de 3 dígitos de izquierda a derecha («modelos de bloques»). Qwen2.5-1.5B y SmolLM2-1.7B usan un token por dígito y sirven de controles: en ellos las comas o los espacios no cambian la segmentación. Ejemplo con el entero 12345:</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Condición</th><th>Cómo llega 12345 al modelo</th><th>Qué cambia</th><th>Modelos</th></tr></thead>
+        <tbody>
+          <tr><td><strong>O</strong></td><td><span class="tokens"><span class="tok">123</span><span class="tok">45</span></span></td><td>Nada (referencia)</td><td>todos</td></tr>
+          <tr><td><strong>S_R2L</strong></td><td><span class="tokens"><span class="tok">12</span><span class="tok">345</span></span></td><td>Solo la alineación con los miles. Mismo texto, mismo número de tokens.</td><td>bloques</td></tr>
+          <tr><td><strong>S_1D</strong></td><td><span class="tokens"><span class="tok">1</span><span class="tok">2</span><span class="tok">3</span><span class="tok">4</span><span class="tok">5</span></span></td><td>Un token por dígito. Mismo texto.</td><td>bloques</td></tr>
+          <tr><td><strong>B</strong></td><td><span class="tokens"><span class="tok tag">&lt;num&gt;</span><span class="tok">123</span><span class="tok">45</span><span class="tok tag">&lt;/num&gt;</span></span></td><td>Etiquetas alrededor del número</td><td>todos</td></tr>
+          <tr><td><strong>N</strong></td><td><span class="tokens"><span class="tok tag">&lt;num&gt;</span><span class="tok">12</span><span class="tok">,</span><span class="tok">345</span><span class="tok tag">&lt;/num&gt;</span></span></td><td>Comas: realinean los bloques, pero cambian el texto</td><td>todos</td></tr>
+          <tr><td><strong>D</strong></td><td><span class="tokens"><span class="tok tag">&lt;num&gt;</span><span class="tok">1 2 3 4 5</span><span class="tok tag">&lt;/num&gt;</span></span></td><td>Dígitos separados por espacios</td><td>todos</td></tr>
+          <tr><td><strong>W</strong></td><td class="small">número sin cambios; espacios dobles en el resto del texto</td><td>Perturbación del mismo tamaño que B, sin tocar números</td><td>todos</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="small">Muestra A: 573 problemas de prueba (GSM8K y MATH-500) para O, B, N, D y W. Muestra B: 832 problemas con un entero de 4 o más dígitos de longitud no múltiplo de 3, el caso en que S_R2L cambia los cortes (95 de prueba y 737 de entrenamiento), para H1, H2, H3, H5 y H6.</p>
+  </section>
+
+  <section aria-labelledby="hipotesis">
+    <h2 id="hipotesis">Las hipótesis</h2>
+    <p>Las seis hipótesis se fijaron antes de generar ninguna respuesta. Las dos primarias responden a la pregunta del estudio; las secundarias ayudan a interpretarla.</p>
+    <nav class="index" aria-label="Índice de hipótesis">
+      <a href="#h1"><span class="hid">H1</span><span class="claim-short">Alinear los tokens con los miles mejora la exactitud<small>Primaria</small></span><span class="chip bad">✗ Se descarta</span></a>
+      <a href="#h2"><span class="hid">H2</span><span class="claim-short">Las comas ayudan más a los modelos de bloques que a los controles<small>Primaria · prueba de falsación</small></span><span class="chip warn">? Falta información</span></a>
+      <a href="#h3"><span class="hid">H3</span><span class="claim-short">Un token por dígito cambia la exactitud de los modelos de bloques<small>Secundaria</small></span><span class="chip good">✓ Se confirma: perjudica</span></a>
+      <a href="#h4"><span class="hid">H4</span><span class="claim-short">Los dígitos separados afectan distinto a cada familia de tokenizador<small>Secundaria</small></span><span class="chip good">✓ Se confirma</span></a>
+      <a href="#h5"><span class="hid">H5</span><span class="claim-short">El efecto de S_R2L es distinto en OLMo-2 y en Llama-3.2<small>Secundaria</small></span><span class="chip good">✓ Se confirma, con reserva</span></a>
+      <a href="#h6"><span class="hid">H6</span><span class="claim-short">El efecto de S_R2L es distinto en GSM8K y en MATH<small>Secundaria</small></span><span class="chip bad">✗ Se descarta: es el mismo</span></a>
+    </nav>
+    <div class="panel">
+      <h4>Cómo leer los veredictos</h4>
+      <div class="legend-verdicts">
+        <div><span class="chip good">✓ Se confirma</span><span>El efecto existe, va en la dirección prevista (si la había) y resiste las comprobaciones.</span></div>
+        <div><span class="chip bad">✗ Se descarta</span><span>Los datos contradicen la hipótesis, o muestran que el efecto es equivalente a cero.</span></div>
+        <div><span class="chip warn">? Falta información</span><span>Los datos no permiten decidir con la regla fijada de antemano, o el resultado cambia según cómo se analice.</span></div>
+      </div>
+      <p class="small">Ningún análisis estadístico prueba una hipótesis de forma definitiva: «se confirma» significa que el análisis preregistrado y las comprobaciones apuntan en la misma dirección. Glosario: <strong>pp</strong>, puntos porcentuales de exactitud. <strong>IC 95 %</strong>, el rango de efectos compatibles con los datos. <strong>Equivalente a cero</strong>, el IC 90 % cabe entero dentro de ±5 pp, el umbral que fijamos como efecto irrelevante. <strong>Holm</strong> y <strong>Benjamini-Hochberg</strong> corrigen los valores p por hacer varias pruebas.</p>
+    </div>
+  </section>
+
+  <!-- H1 -->
+  <article class="hyp" id="h1" aria-labelledby="h1t">
+    <div class="hyp-head"><span class="hid">H1</span><h3 id="h1t">Alinear los tokens con los miles</h3><span class="role">Primaria</span><span class="chip bad">✗ Se descarta</span></div>
+    <p class="claim"><strong>Hipótesis:</strong> con el mismo texto, partir los números de derecha a izquierda, alineados con los miles, mejora la exactitud de los modelos de bloques.</p>
+    <div class="why-how">
+      <div>
+        <h4>Por qué lo esperábamos</h4>
+        <p>Con bloques de derecha a izquierda, cada token coincide con un grupo de miles, como al escribir 12,345. Con los bloques habituales, un token como «123» mezcla decenas de millar, millares y centenas. Singh y Strouse (2024) observaron que GPT-3.5 y GPT-4 calculan mejor con la segmentación alineada, pero la indujeron con comas, que también cambian el texto.</p>
+      </div>
+      <div>
+        <h4>Cómo se puso a prueba</h4>
+        <p>En los 832 problemas de la muestra B, el mismo enunciado se dio a OLMo-2 y a Llama-3.2 con los cortes habituales (O) y con los alineados (S_R2L). Mismo texto, mismo número de tokens. Diferencia de exactitud pareada por problema, IC por bootstrap y prueba de permutación; corrección de Holm junto con H2.</p>
+      </div>
+    </div>
+    <h4>Qué encontramos</h4>
+    <div class="chart" id="chartH1" role="figure" aria-label="H1: S_R2L menos O por modelo"></div>
+    <h4>Por qué este veredicto</h4>
+    <div class="checks">
+      <div class="check"><span class="q">¿Hay diferencia entre S_R2L y O?</span><span class="ans">Sí</span><span class="d">−4,0 pp [−6,0; −2,1], Holm p = 0,0006. En odds: OR 0,60 [0,47; 0,77].</span></div>
+      <div class="check"><span class="q">¿Va en la dirección prevista?</span><span class="ans">No</span><span class="d">S_R2L acierta <em>menos</em>. Con la muestra completa, ningún modelo es compatible con una mejora mayor de 0,5 pp.</span></div>
+      <div class="check"><span class="q">¿Se repite en los dos modelos?</span><span class="ans">No</span><span class="d">Llama-3.2 pierde 6,1 pp [−9,0; −3,2]. En OLMo-2 el efecto es −1,9 pp [−4,4; +0,5], equivalente a cero.</span></div>
+      <div class="check"><span class="q">¿Resiste los cambios en la evaluación?</span><span class="ans">Sí</span><span class="d">Sin respuestas indeterminadas: −4,4 pp. Con las reglas de formato estrictas: −2,0 pp [−3,7; −0,2], todavía negativo. O y S_R2L tienen la misma mezcla de reglas de extracción, así que no es un artefacto del evaluador.</span></div>
+      <div class="check"><span class="q">¿Leen bien los números con S_R2L?</span><span class="ans">Sí</span><span class="d">Repiten el número correcto en el 90–93 % de los casos; las lecturas erróneas solo suben de 1–2 % a 3–5 %. El fallo está en el razonamiento posterior, no en la lectura.</span></div>
+      <div class="check"><span class="q">¿Se debe a la segmentación?</span><span class="ans unsure">Incierto</span><span class="d">En Llama-3.2 el perjuicio se concentra en problemas de entrenamiento que parece haber memorizado (abajo). En los 95 problemas de prueba el efecto es +1,6 pp [−4,2; +7,4]: no permite descartar ni una mejora ni un perjuicio.</span></div>
+    </div>
+    <div class="verdict bad">
+      <p><span class="label">Veredicto: se descarta.</span> Con la muestra preregistrada, la mejora prevista no existe en ninguno de los dos modelos; lo que hay es un perjuicio, concentrado en Llama-3.2. Queda abierta la causa de ese perjuicio: puede ser la segmentación o puede ser que el cambio de tokens interrumpa respuestas memorizadas.</p>
+      <p><span class="label">Qué haría falta para cerrarlo:</span> repetir H1 con problemas que los modelos no hayan visto. Con 600 pares por modelo se detectarían efectos de 5 pp; los 95 problemas de prueba actuales solo detectan efectos de unos 12 pp.</p>
+    </div>
+
+    <div class="subblock">
+      <h4>La reserva: memorización en Llama-3.2</h4>
+      <p>El 89 % de la muestra B son problemas de los conjuntos de entrenamiento de GSM8K y MATH. El plan los incluyó suponiendo que la memorización, como mucho, reduciría el efecto. En Llama-3.2 parece haber hecho lo contrario.</p>
+      <div class="two-col">
+        <div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Exactitud en O (GSM8K)</th><th class="r">Entren.</th><th class="r">Prueba</th></tr></thead>
+              <tbody>
+                <tr><td>OLMo-2</td><td class="r num">66 %</td><td class="r num">55 %</td></tr>
+                <tr><td><strong>Llama-3.2</strong></td><td class="r num"><strong>54 %</strong></td><td class="r num"><strong>30 %</strong></td></tr>
+                <tr><td>Qwen2.5</td><td class="r num">38 %</td><td class="r num">33 %</td></tr>
+                <tr><td>SmolLM2</td><td class="r num">5 %</td><td class="r num">5 %</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="small">421 problemas de entrenamiento y 86 de prueba de la muestra B, elegidos con la misma regla.</p>
+        </div>
+        <div class="callout">
+          <p>Llama-3.2 acierta 24 pp más en entrenamiento que en prueba, y allí pierde exactitud con <em>cualquier</em> cambio de la secuencia de tokens, incluidas las etiquetas sin comas. En prueba no la pierde con ninguno. Los controles no muestran nada parecido. Es lo que se espera si el modelo recuerda respuestas de GSM8K y el cambio de tokens interrumpe ese recuerdo.</p>
+        </div>
+      </div>
+      <div class="chart" id="chartOrigin" role="figure" aria-label="Efecto de cada perturbación por origen"></div>
+      <p class="small">Análisis exploratorio; el plan solo preregistró la versión agrupada (solo prueba e interacción con el origen). En prueba hay 86 problemas, así que los intervalos son anchos.</p>
+    </div>
+  </article>
+
+  <!-- H2 -->
+  <article class="hyp" id="h2" aria-labelledby="h2t">
+    <div class="hyp-head"><span class="hid">H2</span><h3 id="h2t">Prueba de falsación con las comas</h3><span class="role">Primaria</span><span class="chip warn">? Falta información</span></div>
+    <p class="claim"><strong>Hipótesis:</strong> las comas (12,345) mejoran más la exactitud de los modelos de bloques que la de los modelos de un dígito.</p>
+    <div class="why-how">
+      <div>
+        <h4>Por qué lo esperábamos</h4>
+        <p>Las comas hacen en el texto lo que S_R2L hace en los tokens: en OLMo-2 y Llama-3.2 cortan el número en grupos de miles (<span class="tokens"><span class="tok">12</span><span class="tok">,</span><span class="tok">345</span></span>). En Qwen2.5 y SmolLM2, que ya usan un token por dígito, solo añaden un signo. Si las comas ayudan más a los modelos de bloques, la mejora viene de la segmentación; si ayudan igual a todos, viene del formato. Por eso es una prueba de falsación: puede desmentir la explicación por segmentación.</p>
+      </div>
+      <div>
+        <h4>Cómo se puso a prueba</h4>
+        <p>Los 832 problemas de B en los cuatro modelos. Se compara N con B, las mismas etiquetas sin comas, para aislar el efecto de las comas. El contraste es una diferencia de diferencias: (N − B) en los modelos de bloques menos (N − B) en los controles, con IC y valor p por bootstrap.</p>
+      </div>
+    </div>
+    <h4>Qué encontramos</h4>
+    <div class="chart" id="chartH2" role="figure" aria-label="H2: N menos B por modelo"></div>
+    <h4>La regla fijada de antemano</h4>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Si la interacción…</th><th>Se interpreta como</th><th>¿Ocurre?</th></tr></thead>
+        <tbody>
+          <tr><td>es positiva y significativa</td><td>apoyo a la segmentación</td><td><strong>No</strong>: es negativa</td></tr>
+          <tr><td>es equivalente a cero, y N tiene efecto en ambas familias</td><td>efecto de formato</td><td><strong>No</strong>: no es equivalente a cero y N no afecta a los controles</td></tr>
+          <tr><td>cualquier otro resultado</td><td>no concluyente</td><td><strong>Sí</strong></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <h4>Por qué este veredicto</h4>
+    <div class="checks">
+      <div class="check"><span class="q">¿Hay interacción?</span><span class="ans">Sí</span><span class="d">−3,9 pp [−6,4; −1,3], Holm p = 0,003. En odds: OR 0,63 [0,42; 0,94].</span></div>
+      <div class="check"><span class="q">¿Va en la dirección prevista?</span><span class="ans">No</span><span class="d">Las comas perjudican a OLMo-2 (−4,6 pp) y algo a Llama-3.2 (−2,6 pp, no significativo). En Qwen2.5 y SmolLM2 el efecto es equivalente a cero. Una interacción positiva mayor de +1 pp queda descartada.</span></div>
+      <div class="check"><span class="q">¿Encaja en la regla preregistrada?</span><span class="ans">No</span><span class="d">Solo hay dos lecturas posibles, segmentación o formato, y el resultado no cumple ninguna de las dos condiciones.</span></div>
+      <div class="check"><span class="q">¿Resiste los cambios en la evaluación?</span><span class="ans">No</span><span class="d">Sin indeterminadas: −4,9 pp. Con las reglas de formato estrictas: −1,4 pp [−3,7; +1,0], equivalente a cero, también en odds (OR 0,95). El plan dice que, si eso ocurre, el resultado depende de cómo se evalúa el formato.</span></div>
+      <div class="check"><span class="q">¿Los controles son buenos testigos?</span><span class="ans unsure">Incierto</span><span class="d">SmolLM2 acierta un 4 %, demasiado cerca del suelo para mostrar efectos. En Qwen2.5, las respuestas indeterminadas suben 5,3 pp con las comas, por encima del umbral de alerta de 5. Y en Llama-3.2 las etiquetas ya restan 8 pp frente a O, así que N parte de una base reducida.</span></div>
+      <div class="check"><span class="q">¿Hay algo robusto?</span><span class="ans">Sí</span><span class="d">Las comas perjudican a OLMo-2 con cualquier regla de evaluación (−3,9 pp con formato estricto), tanto en problemas de entrenamiento (−6,4 frente a O) como de prueba (−4,7).</span></div>
+    </div>
+    <div class="verdict warn">
+      <p><span class="label">Veredicto: falta información.</span> Lo que habría apoyado la segmentación, que las comas ayudaran más a los modelos de bloques, no ocurre. Pero el patrón observado (las comas perjudican a los modelos de bloques y no a los controles) no supera la regla preregistrada ni la comprobación con formato estricto, así que no permite decir si las comas actúan por segmentación o por formato.</p>
+      <p><span class="label">Qué haría falta para cerrarlo:</span> un control de un dígito que no esté en el suelo (SmolLM2 no sirve) y una evaluación que no dependa del formato de la respuesta, por ejemplo extracción revisada a mano en una submuestra.</p>
+    </div>
+  </article>
+
+  <!-- H3 -->
+  <article class="hyp" id="h3" aria-labelledby="h3t">
+    <div class="hyp-head"><span class="hid">H3</span><h3 id="h3t">Un token por dígito</h3><span class="role">Secundaria</span><span class="chip good">✓ Se confirma: perjudica</span></div>
+    <p class="claim"><strong>Hipótesis:</strong> dar cada dígito como un token (<span class="tokens"><span class="tok">1</span><span class="tok">2</span><span class="tok">3</span><span class="tok">4</span><span class="tok">5</span></span>) cambia la exactitud de los modelos de bloques. Sin dirección prevista.</p>
+    <div class="why-how">
+      <div>
+        <h4>Por qué la planteamos</h4>
+        <p>Podía ir en los dos sentidos. Un token por dígito da a cada cifra su propia posición, como en Qwen2.5 y SmolLM2, lo que podría facilitar el cálculo. Pero OLMo-2 y Llama-3.2 casi nunca han visto un número largo partido así durante su entrenamiento.</p>
+      </div>
+      <div>
+        <h4>Cómo se puso a prueba</h4>
+        <p>Los 832 problemas de B, S_1D frente a O, con el mismo texto. Mismo análisis pareado que H1; corrección de Benjamini-Hochberg con H4, H5 y H6.</p>
+      </div>
+    </div>
+    <h4>Qué encontramos</h4>
+    <div class="chart" id="chartH3" role="figure" aria-label="H3: S_1D menos O por modelo"></div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Modelo</th><th>Brazo</th><th class="r">Repite el número</th><th class="r">Lo escribe con comas</th><th class="r">Respuestas con lectura errónea</th></tr></thead>
+        <tbody>
+          <tr><td>OLMo-2</td><td>O</td><td class="r num">97 %</td><td class="r num">2 %</td><td class="r num">1 %</td></tr>
+          <tr><td></td><td>S_R2L</td><td class="r num">93 %</td><td class="r num">47 %</td><td class="r num">3 %</td></tr>
+          <tr><td></td><td>S_1D</td><td class="r num">53 %</td><td class="r num">28 %</td><td class="r num"><strong>23 %</strong></td></tr>
+          <tr><td>Llama-3.2</td><td>O</td><td class="r num">93 %</td><td class="r num">3 %</td><td class="r num">2 %</td></tr>
+          <tr><td></td><td>S_R2L</td><td class="r num">90 %</td><td class="r num">67 %</td><td class="r num">5 %</td></tr>
+          <tr><td></td><td>S_1D</td><td class="r num">61 %</td><td class="r num">43 %</td><td class="r num"><strong>26 %</strong></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="small">Para cada entero forzado se buscó en la respuesta si el modelo lo repite bien, si lo escribe con comas o si aparece un número con un dígito de diferencia (lectura errónea). Con S_R2L los modelos leen bien el número, pero lo reescriben con comas: <span class="tokens"><span class="tok">3</span><span class="tok">414</span></span> se lee como «3,414».</p>
+    <h4>Por qué este veredicto</h4>
+    <div class="checks">
+      <div class="check"><span class="q">¿Hay diferencia?</span><span class="ans">Sí</span><span class="d">−30,2 pp [−33,0; −27,4], p ajustada = 0,0004. En odds: OR 0,08.</span></div>
+      <div class="check"><span class="q">¿Se repite en los dos modelos?</span><span class="ans">Sí</span><span class="d">OLMo-2 −33,8 pp y Llama-3.2 −26,7 pp. Pares en que solo S_1D acierta frente a solo O: 16 frente a 297 y 29 frente a 251.</span></div>
+      <div class="check"><span class="q">¿Se entiende el mecanismo?</span><span class="ans">Sí</span><span class="d">Una de cada cuatro respuestas contiene el número mal leído (23–26 %, frente a 1–2 % en O). Los modelos pierden o añaden dígitos.</span></div>
+      <div class="check"><span class="q">¿Es un problema del dígito o de la novedad?</span><span class="ans unsure">Incierto</span><span class="d">El diseño no separa «un token por dígito es peor» de «una segmentación nunca vista es peor».</span></div>
+    </div>
+    <div class="verdict good">
+      <p><span class="label">Veredicto: se confirma, y el efecto es perjudicial.</span> Para estos modelos, recibir un token por dígito destruye cerca de un tercio de los aciertos, sobre todo porque leen mal los números. No dice que la segmentación por dígitos sea peor en general: Qwen2.5 y SmolLM2 se entrenaron así.</p>
+    </div>
+  </article>
+
+  <!-- H4 -->
+  <article class="hyp" id="h4" aria-labelledby="h4t">
+    <div class="hyp-head"><span class="hid">H4</span><h3 id="h4t">Dígitos separados por espacios</h3><span class="role">Secundaria</span><span class="chip good">✓ Se confirma</span></div>
+    <p class="claim"><strong>Hipótesis:</strong> escribir los dígitos separados (<code>&lt;num&gt;1 2 3 4 5&lt;/num&gt;</code>) afecta de forma distinta a los modelos de bloques que a los de un dígito.</p>
+    <div class="why-how">
+      <div>
+        <h4>Por qué la planteamos</h4>
+        <p>Es la versión de H2 con espacios. En los modelos de bloques, los espacios obligan a un token por dígito, como S_1D pero cambiando el texto. En Qwen2.5 y SmolLM2 la segmentación de los dígitos no cambia: solo se añaden espacios.</p>
+      </div>
+      <div>
+        <h4>Cómo se puso a prueba</h4>
+        <p>376 problemas de la muestra A con enteros aprobados para D. D frente a B y diferencia de diferencias entre familias, como en H2.</p>
+      </div>
+    </div>
+    <h4>Qué encontramos</h4>
+    <div class="chart" id="chartH4" role="figure" aria-label="H4: D menos B por modelo"></div>
+    <h4>Por qué este veredicto</h4>
+    <div class="checks">
+      <div class="check"><span class="q">¿Hay interacción?</span><span class="ans">Sí</span><span class="d">−32,7 pp [−37,1; −28,5], p ajustada = 0,0004. D perjudica mucho más a los modelos de bloques.</span></div>
+      <div class="check"><span class="q">¿Se ve en las respuestas?</span><span class="ans">Sí</span><span class="d">OLMo-2 lee <code>&lt;num&gt;1 2 0&lt;/num&gt;</code> como 1.200 y <code>&lt;num&gt;3 0&lt;/num&gt;</code> como 3.</span></div>
+      <div class="check"><span class="q">¿Aísla la segmentación?</span><span class="ans">No</span><span class="d">D cambia el texto y también perjudica a Qwen2.5 (−11,7 pp), cuya segmentación no cambia. Parte del efecto es de notación. SmolLM2 está en el suelo y aporta poco.</span></div>
+    </div>
+    <div class="verdict good">
+      <p><span class="label">Veredicto: se confirma, con reserva.</span> La diferencia entre familias es enorme y clara. Pero, como D cambia la notación, solo refuerza lo que ya muestra H3: los modelos de bloques no saben leer números dígito a dígito.</p>
+    </div>
+  </article>
+
+  <!-- H5 -->
+  <article class="hyp" id="h5" aria-labelledby="h5t">
+    <div class="hyp-head"><span class="hid">H5</span><h3 id="h5t">¿Responden igual los dos modelos de bloques?</h3><span class="role">Secundaria</span><span class="chip good">✓ Se confirma, con reserva</span></div>
+    <p class="claim"><strong>Hipótesis:</strong> el efecto de S_R2L frente a O es distinto en OLMo-2 y en Llama-3.2.</p>
+    <div class="why-how">
+      <div>
+        <h4>Por qué la planteamos</h4>
+        <p>Los dos usan bloques de 3 dígitos de izquierda a derecha, pero tienen datos y entrenamiento distintos. Si el efecto dependiera solo de la segmentación, debería parecerse en ambos.</p>
+      </div>
+      <div>
+        <h4>Cómo se puso a prueba</h4>
+        <p>Diferencia entre el efecto de H1 en OLMo-2 y en Llama-3.2, con bootstrap por problema, y término brazo × modelo en la regresión logística.</p>
+      </div>
+    </div>
+    <h4>Qué encontramos</h4>
+    <div class="chart" id="chartH5" role="figure" aria-label="H5: diferencia entre modelos"></div>
+    <h4>Por qué este veredicto</h4>
+    <div class="checks">
+      <div class="check"><span class="q">¿Difieren en exactitud?</span><span class="ans">Sí</span><span class="d">+4,2 pp [+0,5; +7,9], p ajustada = 0,038: Llama-3.2 pierde más.</span></div>
+      <div class="check"><span class="q">¿Difieren en odds?</span><span class="ans">No</span><span class="d">OR 0,68 [0,41; 1,12], p = 0,13. El resultado depende de la escala, así que la evidencia es moderada.</span></div>
+    </div>
+    <div class="verdict good">
+      <p><span class="label">Veredicto: se confirma, con reserva.</span> El efecto de H1 no es una propiedad general de los modelos de bloques: depende del modelo. Encaja con la explicación por memorización en Llama-3.2.</p>
+    </div>
+  </article>
+
+  <!-- H6 -->
+  <article class="hyp" id="h6" aria-labelledby="h6t">
+    <div class="hyp-head"><span class="hid">H6</span><h3 id="h6t">¿Cambia entre GSM8K y MATH?</h3><span class="role">Secundaria</span><span class="chip bad">✗ Se descarta: es el mismo</span></div>
+    <p class="claim"><strong>Hipótesis:</strong> el efecto de S_R2L frente a O es distinto en GSM8K (problemas verbales de primaria) y en MATH (problemas de competición).</p>
+    <div class="why-how">
+      <div>
+        <h4>Por qué la planteamos</h4>
+        <p>Los dos conjuntos usan los números de forma muy distinta: en GSM8K casi siempre son cantidades que se operan; en MATH aparecen dentro de expresiones más complejas.</p>
+      </div>
+      <div>
+        <h4>Cómo se puso a prueba</h4>
+        <p>H1 por separado en GSM8K (507 problemas por modelo) y en MATH (325, casi todos de entrenamiento), y diferencia entre ambos.</p>
+      </div>
+    </div>
+    <h4>Qué encontramos</h4>
+    <div class="chart" id="chartH6" role="figure" aria-label="H6: efecto por dataset"></div>
+    <h4>Por qué este veredicto</h4>
+    <div class="checks">
+      <div class="check"><span class="q">¿Hay diferencia entre datasets?</span><span class="ans">No</span><span class="d">−0,8 pp [−4,7; +3,1], p ajustada = 0,70. GSM8K −4,3 pp y MATH −3,5 pp.</span></div>
+      <div class="check"><span class="q">¿Es equivalente a cero?</span><span class="ans">Sí</span><span class="d">El IC 90 % [−4,0; +2,5] cabe dentro de ±5 pp.</span></div>
+    </div>
+    <div class="verdict bad">
+      <p><span class="label">Veredicto: se descarta.</span> El efecto de S_R2L es el mismo en los dos datasets, dentro del margen de ±5 pp. Una nula con equivalencia es una respuesta, no una falta de datos.</p>
+    </div>
+  </article>
+
+  <section aria-labelledby="exactitud">
+    <h2 id="exactitud">Exactitud por condición</h2>
+    <p class="small">Descriptivo: cada columna se mide en sus problemas aplicables, así que las columnas no son comparables entre sí; los contrastes de las hipótesis sí son pareados. Las diferencias entre modelos no se interpretan como efecto del tokenizador.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Modelo</th><th class="r">O</th><th class="r">B</th><th class="r">N</th><th class="r">D</th><th class="r">W</th><th class="r">S_R2L</th><th class="r">S_1D</th></tr></thead>
+        <tbody>
+          <tr><td>OLMo-2-1B</td><td class="r num">45,1</td><td class="r num">47,9</td><td class="r num">38,2</td><td class="r num">3,2</td><td class="r num">54,7</td><td class="r num">40,5</td><td class="r num">8,7</td></tr>
+          <tr><td>Llama-3.2-1B</td><td class="r num">38,1</td><td class="r num">31,5</td><td class="r num">26,4</td><td class="r num">5,9</td><td class="r num">40,6</td><td class="r num">30,8</td><td class="r num">10,2</td></tr>
+          <tr><td>Qwen2.5-1.5B</td><td class="r num">28,2</td><td class="r num">29,0</td><td class="r num">26,6</td><td class="r num">20,2</td><td class="r num">31,2</td><td class="r num small">—</td><td class="r num small">—</td></tr>
+          <tr><td>SmolLM2-1.7B</td><td class="r num">4,1</td><td class="r num">5,4</td><td class="r num">3,5</td><td class="r num">3,7</td><td class="r num">4,8</td><td class="r num small">—</td><td class="r num small">—</td></tr>
+          <tr><td class="small">n por modelo</td><td class="r num small">1.376</td><td class="r num small">1.264</td><td class="r num small">832</td><td class="r num small">376</td><td class="r num small">461</td><td class="r num small">832</td><td class="r num small">832</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="small">Las etiquetas (B) solo perjudican a Llama-3.2 (−8,0 pp frente a O). W, que añade los mismos tokens sin tocar los números, no tiene un efecto comparable en ningún modelo.</p>
+  </section>
+
+  <section aria-labelledby="calidad">
+    <h2 id="calidad">Calidad e integridad</h2>
+    <ul>
+      <li>Las 20.912 generaciones previstas están completas y evaluadas, sin fallos ni cortes por contexto.</li>
+      <li>Todas las ejecuciones del estudio empezaron después de congelar el protocolo (02:08 UTC del 30 nov), en bfloat16 y con una RTX 3090.</li>
+      <li>Los 29 problemas que están en A y en B se generaron dos veces: las 348 respuestas repetidas tienen la misma clasificación.</li>
+      <li>Muestra B: 832 pares por modelo para H1. Con ese tamaño se detectan efectos de 4,1 pp (objetivo: 5).</li>
+    </ul>
+  </section>
+
+  <section aria-labelledby="limites">
+    <h2 id="limites">Qué no podemos concluir</h2>
+    <ul>
+      <li>Que S_R2L perjudique en general. El efecto agrupado depende de Llama-3.2 y de problemas de entrenamiento.</li>
+      <li>Si el perjuicio viene de la alineación con los miles o de que la segmentación sea poco común en entrenamiento. El diseño no puede separarlos.</li>
+      <li>Nada sobre la «comprensión numérica» a partir de B, N, D o W, porque cambian la notación además de los tokens.</li>
+      <li>Nada sobre modelos más grandes, otro prompt o decodificación con muestreo.</li>
+    </ul>
+    <h3>Próximos pasos sugeridos</h3>
+    <ol>
+      <li>Comprobar si los problemas de entrenamiento de B están en los datos publicados de OLMo-2.</li>
+      <li>Replicar H1 con problemas posteriores al corte de entrenamiento de los modelos, como un estudio nuevo y preregistrado aparte.</li>
+      <li>Escribir el libro de códigos de tipos de error y anotar S_R2L frente a O en Llama-3.2.</li>
+      <li>Anotar en la tabla de desviaciones del plan que los IC por modelo de H1 se calcularon aparte.</li>
+    </ol>
+  </section>
+
+  <footer>
+    <span>Informe completo, con todas las tablas y la sensibilidad: <a href="https://github.com/JuanBernal13/Proyecto-investigacion-nlp/blob/forced-segmentation/docs/resultados_v2.md" target="_blank" rel="noopener">docs/resultados_v2.md</a> en la rama <code>forced-segmentation</code>.</span>
+    <span>Salida confirmatoria: <code>results/analysis_v2/</code>. Análisis exploratorio: <code>results/exploratory_v2/</code>.</span>
+  </footer>
+</main>
+<div id="tip" hidden></div>
+
+<script>
+(function () {
+  const fmt = (x) => (x > 0 ? '+' : x < 0 ? '−' : '') + Math.abs(x).toFixed(1).replace('.', ',');
+  const ci = (lo, hi) => '[' + fmt(lo) + '; ' + fmt(hi) + ']';
+  const COLOR = { chunked: 'var(--chunked)', digit: 'var(--digit)', pooled: 'var(--pooled)' };
+  const KEYS = {
+    chunked: { label: 'Bloques de 3 dígitos', color: 'var(--chunked)' },
+    digit: { label: 'Un dígito (controles)', color: 'var(--digit)' },
+    pooled: { label: 'Contraste preregistrado', color: 'var(--pooled)' },
+  };
+
+  function el(tag, cls, text) {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+
+  function plotCell(domain, band) {
+    const [min, max] = domain;
+    const pos = (x) => ((Math.max(min, Math.min(max, x)) - min) / (max - min)) * 100;
+    const cell = el('div', 'fplot');
+    if (band) {
+      const b = el('div', 'band');
+      b.style.left = pos(band[0]) + '%';
+      b.style.width = (pos(band[1]) - pos(band[0])) + '%';
+      cell.append(b);
+    }
+    return { cell, pos };
+  }
+
+  function addMark(cell, pos, m, top, hollow, faint, big) {
+    const line = el('div', 'ci' + (faint ? ' faint' : ''));
+    line.style.left = pos(m.lo) + '%';
+    line.style.width = (pos(m.hi) - pos(m.lo)) + '%';
+    line.style.top = top;
+    line.style.background = COLOR[m.color];
+    const dot = el('div', 'dot' + (hollow ? ' hollow' : '') + (big ? ' big' : ''));
+    dot.style.left = pos(m.est) + '%';
+    dot.style.top = top;
+    dot.style.background = COLOR[m.color];
+    dot.style.color = COLOR[m.color];
+    cell.append(line, dot);
+  }
+
+  function chart(id, cfg) {
+    const root = document.getElementById(id);
+    const legend = el('div', 'legend');
+    cfg.legend.forEach((k0) => {
+      const k = typeof k0 === 'string' ? KEYS[k0] : k0;
+      const s = el('span');
+      const key = el('i', 'key' + (k.hollow ? ' hollow' : ''));
+      key.style.background = k.color;
+      if (k.hollow) key.style.borderColor = k.color;
+      s.append(key, document.createTextNode(k.label));
+      legend.append(s);
+    });
+    root.append(legend);
+    cfg.rows.forEach((r) => {
+      if (r.header) { root.append(el('div', 'fhead', r.header)); return; }
+      const row = el('div', 'frow' + (r.marks ? ' two' : ''));
+      row.tabIndex = 0;
+      row.dataset.tip = JSON.stringify(r.tip);
+      const label = el('div', 'flabel' + (r.strong ? ' strong' : ''), r.label);
+      const { cell, pos } = plotCell(cfg.domain, [-5, 5]);
+      cfg.ticks.forEach((t) => { const g = el('div', t === 0 ? 'zero' : 'grid'); g.style.left = pos(t) + '%'; cell.append(g); });
+      const val = el('div', 'fval');
+      if (r.marks) {
+        addMark(cell, pos, r.marks[0], '33%', false, false, false);
+        addMark(cell, pos, r.marks[1], '70%', true, true, false);
+        val.append(document.createTextNode('ent. ' + fmt(r.marks[0].est)), el('br'), document.createTextNode('prueba ' + fmt(r.marks[1].est)));
+      } else {
+        addMark(cell, pos, r, '50%', false, false, r.strong);
+        val.textContent = fmt(r.est) + ' ' + ci(r.lo, r.hi);
+      }
+      row.append(label, cell, val);
+      root.append(row);
+    });
+    const axis = el('div', 'frow axis');
+    const { cell, pos } = plotCell(cfg.domain, null);
+    cfg.ticks.forEach((t) => { const k = el('div', 'tick', String(t).replace('-', '−')); k.style.left = pos(t) + '%'; cell.append(k); });
+    axis.append(el('div', 'flabel'), cell, el('div', 'fval'));
+    root.append(axis);
+    root.append(el('div', 'axis-note', cfg.axis || 'Diferencia de exactitud (pp), IC 95 % · zona gris: equivalencia ±5 pp'));
+  }
+
+  const L = { olmo: 'OLMo-2-1B', llama: 'Llama-3.2-1B', qwen: 'Qwen2.5-1.5B', smol: 'SmolLM2-1.7B' };
+  const row = (label, est, lo, hi, color, tip, strong) => ({ label, est, lo, hi, color, tip, strong });
+
+  chart('chartH1', {
+    domain: [-10, 6], ticks: [-10, -5, 0, 5], legend: ['chunked', 'pooled'],
+    rows: [
+      row('Agrupado', -4.03, -6.01, -2.10, 'pooled', ['H1 agrupado · S_R2L − O', '−4,0 pp [−6,0; −2,1]', 'Holm p = 0,0006 · OR 0,60 [0,47; 0,77]'], true),
+      row(L.olmo, -1.92, -4.45, 0.48, 'chunked', [L.olmo + ' · S_R2L − O', '−1,9 pp [−4,4; +0,5]', '48 pares solo S_R2L acierta, 64 solo O', 'McNemar p = 0,16 · equivalente a 0']),
+      row(L.llama, -6.13, -9.01, -3.25, 'chunked', [L.llama + ' · S_R2L − O', '−6,1 pp [−9,0; −3,2]', '53 pares solo S_R2L acierta, 104 solo O', 'McNemar p = 6 × 10⁻⁵']),
+    ],
+  });
+
+  const pair = (name, arm, color, tr, te) => ({
+    label: name + ' · ' + arm,
+    marks: [{ est: tr[0], lo: tr[1], hi: tr[2], color }, { est: te[0], lo: te[1], hi: te[2], color }],
+    tip: [name + ' · ' + arm + ' − O, GSM8K', 'Entrenamiento: ' + fmt(tr[0]) + ' pp ' + ci(tr[1], tr[2]), 'Prueba: ' + fmt(te[0]) + ' pp ' + ci(te[1], te[2])],
+  });
+  chart('chartOrigin', {
+    domain: [-22, 16], ticks: [-20, -10, 0, 10],
+    axis: 'Brazo − O en GSM8K (pp), IC 95 % · exploratorio',
+    legend: [{ label: 'Entrenamiento (421)', color: 'var(--muted)' }, { label: 'Prueba (86)', color: 'var(--muted)', hollow: true }, { label: 'Bloques', color: 'var(--chunked)' }, { label: 'Controles', color: 'var(--digit)' }],
+    rows: [
+      { header: 'Llama-3.2-1B' },
+      pair('Llama', 'B', 'chunked', [-13.1, -18.5, -7.8], [1.2, -8.1, 10.5]),
+      pair('Llama', 'N', 'chunked', [-15.9, -20.9, -10.7], [-1.2, -11.6, 8.1]),
+      pair('Llama', 'S_R2L', 'chunked', [-8.6, -13.1, -4.3], [5.8, -3.5, 15.1]),
+      { header: 'OLMo-2-1B' },
+      pair('OLMo', 'B', 'chunked', [1.4, -2.9, 5.7], [-7.0, -16.3, 2.3]),
+      pair('OLMo', 'N', 'chunked', [-6.4, -11.2, -1.7], [-4.7, -15.1, 4.7]),
+      pair('OLMo', 'S_R2L', 'chunked', [-2.4, -6.4, 1.7], [-3.5, -11.6, 4.7]),
+      { header: 'Controles' },
+      pair('Qwen', 'B', 'digit', [-0.5, -4.8, 3.8], [1.2, -9.3, 11.6]),
+      pair('Qwen', 'N', 'digit', [1.7, -2.9, 6.2], [-2.3, -11.6, 8.1]),
+      pair('SmolLM2', 'B', 'digit', [1.0, -1.2, 3.1], [-1.2, -5.8, 2.3]),
+      pair('SmolLM2', 'N', 'digit', [0.5, -1.7, 2.6], [0.0, -3.5, 3.5]),
+    ],
+  });
+
+  chart('chartH2', {
+    domain: [-10, 6], ticks: [-10, -5, 0, 5], legend: ['chunked', 'digit', 'pooled'],
+    rows: [
+      row('Interacción', -3.91, -6.43, -1.32, 'pooled', ['H2 · (N − B) bloques − controles', '−3,9 pp [−6,4; −1,3]', 'Holm p = 0,003 · OR 0,63 [0,42; 0,94]', 'Con formato estricto: −1,4 [−3,7; +1,0]'], true),
+      row('N − B · ' + L.olmo, -4.57, -7.33, -1.80, 'chunked', [L.olmo + ' · N − B', '−4,6 pp [−7,3; −1,8]', 'McNemar p = 0,002 · −3,9 con formato estricto']),
+      row('N − B · ' + L.llama, -2.64, -5.77, 0.48, 'chunked', [L.llama + ' · N − B', '−2,6 pp [−5,8; +0,5]', 'McNemar p = 0,11 · +0,1 con formato estricto']),
+      row('N − B · ' + L.qwen, 1.08, -1.44, 3.61, 'digit', [L.qwen + ' · N − B', '+1,1 pp [−1,4; +3,6]', 'Equivalente a 0']),
+      row('N − B · ' + L.smol, -0.48, -1.56, 0.60, 'digit', [L.smol + ' · N − B', '−0,5 pp [−1,6; +0,6]', 'Equivalente a 0 · cerca del suelo (4 % de exactitud)']),
+    ],
+  });
+
+  chart('chartH3', {
+    domain: [-60, 10], ticks: [-60, -40, -20, 0], legend: ['chunked', 'pooled'],
+    rows: [
+      row('Agrupado', -30.23, -32.99, -27.40, 'pooled', ['H3 agrupado · S_1D − O', '−30,2 pp [−33,0; −27,4]', 'p ajustada = 0,0004 · OR 0,08 [0,06; 0,11]'], true),
+      row(L.olmo, -33.77, -37.38, -30.29, 'chunked', [L.olmo + ' · S_1D − O', '−33,8 pp [−37,4; −30,3]', '16 pares solo S_1D acierta, 297 solo O']),
+      row(L.llama, -26.68, -30.29, -23.20, 'chunked', [L.llama + ' · S_1D − O', '−26,7 pp [−30,3; −23,2]', '29 pares solo S_1D acierta, 251 solo O']),
+    ],
+  });
+
+  chart('chartH4', {
+    domain: [-60, 10], ticks: [-60, -40, -20, 0], legend: ['chunked', 'digit', 'pooled'],
+    rows: [
+      row('Interacción', -32.71, -37.10, -28.46, 'pooled', ['H4 · (D − B) bloques − controles', '−32,7 pp [−37,1; −28,5]', 'p ajustada = 0,0004'], true),
+      row('D − B · ' + L.olmo, -53.19, -58.24, -48.14, 'chunked', [L.olmo + ' · D − B', '−53,2 pp [−58,2; −48,1]', '376 problemas de la muestra A']),
+      row('D − B · ' + L.llama, -27.39, -32.18, -22.61, 'chunked', [L.llama + ' · D − B', '−27,4 pp [−32,2; −22,6]']),
+      row('D − B · ' + L.qwen, -11.70, -15.96, -7.71, 'digit', [L.qwen + ' · D − B', '−11,7 pp [−16,0; −7,7]', 'La segmentación no cambia: efecto de notación']),
+      row('D − B · ' + L.smol, -3.46, -6.38, -0.80, 'digit', [L.smol + ' · D − B', '−3,5 pp [−6,4; −0,8]', 'Cerca del suelo']),
+    ],
+  });
+
+  chart('chartH5', {
+    domain: [-10, 10], ticks: [-10, -5, 0, 5, 10], legend: ['chunked', 'pooled'],
+    rows: [
+      row(L.olmo, -1.92, -4.45, 0.48, 'chunked', [L.olmo + ' · S_R2L − O', '−1,9 pp [−4,4; +0,5]']),
+      row(L.llama, -6.13, -9.01, -3.25, 'chunked', [L.llama + ' · S_R2L − O', '−6,1 pp [−9,0; −3,2]']),
+      row('OLMo-2 − Llama-3.2', 4.21, 0.48, 7.93, 'pooled', ['H5 · diferencia entre modelos', '+4,2 pp [+0,5; +7,9]', 'p ajustada = 0,038 · en odds p = 0,13'], true),
+    ],
+  });
+
+  chart('chartH6', {
+    domain: [-10, 10], ticks: [-10, -5, 0, 5, 10], legend: [{ label: 'Efecto de H1 en cada dataset', color: 'var(--chunked)' }, 'pooled'],
+    rows: [
+      row('GSM8K (507)', -4.34, -7.10, -1.68, 'chunked', ['H1 en GSM8K', '−4,3 pp [−7,1; −1,7]', '507 problemas por modelo']),
+      row('MATH (325)', -3.54, -6.46, -0.77, 'chunked', ['H1 en MATH', '−3,5 pp [−6,5; −0,8]', '325 problemas por modelo (316 de entrenamiento)']),
+      row('GSM8K − MATH', -0.80, -4.66, 3.08, 'pooled', ['H6 · diferencia entre datasets', '−0,8 pp [−4,7; +3,1]', 'p ajustada = 0,70 · IC 90 % [−4,0; +2,5]: equivalente'], true),
+    ],
+  });
+
+  const tip = document.getElementById('tip');
+  function show(r, x, y) {
+    const lines = JSON.parse(r.dataset.tip);
+    tip.replaceChildren();
+    tip.append(el('strong', null, lines[0]));
+    lines.slice(1).forEach((l) => tip.append(el('div', null, l)));
+    tip.hidden = false;
+    const w = tip.offsetWidth, h = tip.offsetHeight;
+    const left = Math.min(window.innerWidth - w - 12, Math.max(12, x + 14));
+    const top = y + h + 20 > window.innerHeight ? y - h - 12 : y + 16;
+    tip.style.left = left + 'px';
+    tip.style.top = Math.max(8, top) + 'px';
+  }
+  document.querySelectorAll('.frow[data-tip]').forEach((r) => {
+    r.addEventListener('pointermove', (e) => show(r, e.clientX, e.clientY));
+    r.addEventListener('pointerleave', () => { tip.hidden = true; });
+    r.addEventListener('focus', () => { const b = r.getBoundingClientRect(); show(r, b.left + b.width / 2, b.bottom - 8); });
+    r.addEventListener('blur', () => { tip.hidden = true; });
+  });
+  window.addEventListener('scroll', () => { tip.hidden = true; }, { passive: true });
+})();
+</script>
+
+</body></html>
