@@ -1,0 +1,76 @@
+{
+  "schema_version": 2,
+  "run_id": "conditions-v2-7947441d-236c-4fb9-bb68-8d91d99f86f6",
+  "timestamp_utc": "2026-11-23T08:42:41.402109+00:00",
+  "status": "completed_with_pending_human_audit",
+  "validation": "passed",
+  "derived_from": {
+    "conditions": "data/processed/conditions_v1",
+    "w_reference": "data/processed/tokenization_v1"
+  },
+  "w_rule": "token_matched_to_B",
+  "input_hashes": {
+    "data/processed/conditions_v1/manifest.json": "4efec67beb3130a4865ee95d57bdf7bff2d8d285d9a39b2417eabd0b72f3a226",
+    "data/processed/conditions_v1/condition_inputs.jsonl": "d522914213eb390a5566aa2a491f4f6d4a3cdcb20b10aa1fad7ca45be3da2ba8",
+    "data/processed/conditions_v1/transformation_audit.jsonl": "d8b9ea7a5456837a168947658d66379386c80680c8bbc2693fec75bcfbfc7347",
+    "data/processed/tokenization_v1/manifest.json": "9c9acac2db196befb7870e8c5c443eaf61607cfeb86674950e21b5a23a2b0366",
+    "data/processed/tokenization_v1/Qwen__Qwen2.5-1.5B-Instruct.jsonl": "ea4361ce83ba7c31e31ab95afa4d863140779af06f6a17d85d35da78a215ecf1",
+    "data/processed/tokenization_v1/HuggingFaceTB__SmolLM2-1.7B-Instruct.jsonl": "48e0099b9f47a425fd024d8ecaf33d329806401cc81fe07eae3f5110e3e483b9",
+    "data/processed/tokenization_v1/allenai__OLMo-2-0425-1B-Instruct.jsonl": "327963372daaa8f00604d8774fdbd031d86c4d89412c9b189943ce0b1e5a23ce",
+    "data/processed/tokenization_v1/meta-llama__Llama-3.2-1B-Instruct.jsonl": "9fd8dc903f1681f95f2f08dcda9b54b310483d718b1ca1c53a5ac8e36061cb75",
+    "scripts/prepare_conditions_v2.py": "cdb6d2b13167939c9f69edc48895186838730a155c643aea7b0f969bbab163ef",
+    "src/transformations/w_matched.py": "15f07b83a677833f940c7eb5eccc068e1e64d908f9c2f8911d5db6978d11fe62"
+  },
+  "output_hashes": {
+    "condition_inputs.jsonl": "9437760f5ac66bcfba15611b79b7dd6b41d2cc4f37fdc71827a7a66f2be3aa2a",
+    "transformation_audit.jsonl": "caa04cd728e296d24580711465b47a4eb0e8f940f4431af48db52633ea238803"
+  },
+  "summary": {
+    "problems": 40,
+    "records": 200,
+    "datasets": {
+      "GSM8K": {
+        "problems": 30,
+        "applicable": {
+          "O": 30,
+          "B": 30,
+          "N": 11,
+          "D": 29,
+          "W": 30
+        },
+        "non_applicable": {
+          "no_grouping_change_vs_B": 19,
+          "no_digit_spacing_change_vs_B": 1
+        }
+      },
+      "MATH": {
+        "problems": 10,
+        "applicable": {
+          "O": 10,
+          "B": 2,
+          "N": 1,
+          "D": 2,
+          "W": 2
+        },
+        "non_applicable": {
+          "no_approved_integer": 24,
+          "no_B_token_reference": 8,
+          "no_grouping_change_vs_B": 1
+        }
+      }
+    },
+    "derived_from_run_id": "conditions-da71f2b6-5da7-4f21-bdaa-c1ea483ac398",
+    "w_doubled_spaces": 477,
+    "w_target_tokens": 477,
+    "w_problems_with_shortfall": 0,
+    "unchanged_conditions": [
+      "O",
+      "B",
+      "N",
+      "D"
+    ]
+  },
+  "protocol_frozen": false,
+  "experiment_ready": false,
+  "model_generations": 0
+}

@@ -1,0 +1,75 @@
+{
+  "schema_version": 1,
+  "timestamp_utc": "2026-11-23T09:02:21.601181+00:00",
+  "summary": {
+    "frame": {
+      "GSM8K_train": 7439,
+      "MATH_train": 10719,
+      "GSM8K_test": 1319,
+      "MATH_test": 458
+    },
+    "asy_excluded": {
+      "GSM8K_train": 0,
+      "MATH_train": 1084,
+      "GSM8K_test": 0,
+      "MATH_test": 42
+    },
+    "overlaps": {
+      "duplicate_groups": 2,
+      "excluded_exact": 2,
+      "by_kind": {
+        "MATH-train_dup_of_MATH-train": 2
+      },
+      "excluded_13gram": 264,
+      "excluded": 266
+    },
+    "sample_A": {
+      "GSM8K": 400,
+      "MATH-L1": 18,
+      "MATH-L2": 36,
+      "MATH-L3": 43,
+      "MATH-L4": 51,
+      "MATH-L5": 52
+    },
+    "math_level_allocation": {
+      "2": 36,
+      "5": 52,
+      "3": 43,
+      "4": 51,
+      "1": 18
+    },
+    "sample_B": {
+      "GSM8K-test": 87,
+      "MATH-test": 29,
+      "GSM8K-train": 447,
+      "MATH-train": 864
+    },
+    "sample_B_also_in_A": 42,
+    "audit_dev": 50,
+    "review_set": 2035,
+    "reviewers": {
+      "R1": 679,
+      "R2": 678,
+      "R3": 678
+    }
+  },
+  "source_sha256": {
+    "GSM8K_train": "17f347dc51477c50d4efb83959dbb7c56297aba886e5544ee2aaed3024813465",
+    "MATH_train": "90d96daeac3fe343ebb1e22ce93dd99690f75983e957f88de42f87cffe1e8076",
+    "GSM8K_test": "3730d312f6e3440559ace48831e51066acaca737f6eabec99bccb9e4b3c39d14",
+    "MATH_test": "35dc41080a3680858b27fa7e0533d2d547825316fc5dafe5d316f4ccc5a06132"
+  },
+  "code_hashes": {
+    "scripts/select_samples.py": "27778acdf835b3d3d126a84b46eac14a816be8e433e20a6c5f78b3718f4e7b83",
+    "src/study/sampling.py": "872013599b17a23855234cbd95126586c9eb9862a8f6d1ec551d0b3edc3d51d5",
+    "src/study/sources.py": "ed6ae4ad19ca52e97e9c77c36d05f48536e20fa189a75b65fe32b07412664943",
+    "configs/study.json": "76494f3e4e70e9cd6ec2c6dc05259b4a7a0a140f3b1db38aa16fbf6bbc34734f",
+    "salida/pilot_40_prompts.jsonl": "2cc75caebe3277784b1158dbfe1ab0bb1dd31d7e4c6b2e07a59370a1fe47a1fa"
+  },
+  "output_hashes": {
+    "sample_A.jsonl": "62fbdf7209c189dc3d60e467258aaee650755794411f35524618f8e651d0e57f",
+    "sample_B.jsonl": "4ba838d9f6cd8a6f07f00e31633d09636b91cf70cc63e9163ba048b36549ad75",
+    "audit_dev.jsonl": "f29945a96f4c5f5f34dee8cd27574431d29fc0425c8aea32932bcbf0aa3b63bd",
+    "assignments.jsonl": "2e990f98d6fdd6e42a08ae404925d72e3368fe36b68295dca9942dfbb3d72315"
+  }
+}

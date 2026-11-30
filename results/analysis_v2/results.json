@@ -1,0 +1,2200 @@
+{
+  "plan": "docs/plan_de_analisis.md",
+  "models": {
+    "chunked": [
+      "allenai/OLMo-2-0425-1B-Instruct",
+      "meta-llama/Llama-3.2-1B-Instruct"
+    ],
+    "digit": [
+      "Qwen/Qwen2.5-1.5B-Instruct",
+      "HuggingFaceTB/SmolLM2-1.7B-Instruct"
+    ]
+  },
+  "primary": {
+    "H1": {
+      "label": "H1",
+      "arms": [
+        "O",
+        "S_R2L"
+      ],
+      "columns": [
+        [
+          "allenai/OLMo-2-0425-1B-Instruct"
+        ],
+        [
+          "meta-llama/Llama-3.2-1B-Instruct"
+        ]
+      ],
+      "weights": [
+        0.5,
+        0.5
+      ],
+      "estimate": -0.04026442307692307,
+      "test": "permutation",
+      "detail": [
+        {
+          "column": [
+            "allenai/OLMo-2-0425-1B-Instruct"
+          ],
+          "pairs": 832,
+          "b_only_correct": 48,
+          "a_only_correct": 64,
+          "discordant_share": 0.1346153846153846,
+          "difference": -0.019230769230769232,
+          "mcnemar_exact_p": 0.1560663019937673
+        },
+        {
+          "column": [
+            "meta-llama/Llama-3.2-1B-Instruct"
+          ],
+          "pairs": 832,
+          "b_only_correct": 53,
+          "a_only_correct": 104,
+          "discordant_share": 0.18870192307692307,
+          "difference": -0.06129807692307692,
+          "mcnemar_exact_p": 5.739727469669599e-05
+        }
+      ],
+      "status": "estimated",
+      "ci95": [
+        -0.06009615384615385,
+        -0.021033653846153848
+      ],
+      "ci90": [
+        -0.05709134615384615,
+        -0.024038461538461536
+      ],
+      "p": 0.00029997000299970003,
+      "bootstrap_replicates": 10000,
+      "dropped_replicates": 0,
+      "equivalent_within_margin": false,
+      "margin": 0.05,
+      "conditional_logit": {
+        "status": "estimated",
+        "strata": 1664,
+        "discordant_strata": 269,
+        "terms": {
+          "arm": {
+            "log_odds": -0.5088078071374765,
+            "se": 0.12590961136927156,
+            "odds_ratio": 0.601211912274278,
+            "or_ci95": [
+              0.4697352171812622,
+              0.7694883207383938
+            ],
+            "p": 5.3211018749792994e-05
+          }
+        }
+      },
+      "p_adjusted": 0.0005999400059994001,
+      "reject": true
+    },
+    "H2": {
+      "label": "H2",
+      "arms": [
+        "B",
+        "N"
+      ],
+      "columns": [
+        [
+          "allenai/OLMo-2-0425-1B-Instruct"
+        ],
+        [
+          "meta-llama/Llama-3.2-1B-Instruct"
+        ],
+        [
+          "Qwen/Qwen2.5-1.5B-Instruct"
+        ],
+        [
+          "HuggingFaceTB/SmolLM2-1.7B-Instruct"
+        ]
+      ],
+      "weights": [
+        0.5,
+        0.5,
+        -0.5,
+        -0.5
+      ],
+      "estimate": -0.0390625,
+      "test": "bootstrap",
+      "detail": [
+        {
+          "column": [
+            "allenai/OLMo-2-0425-1B-Instruct"
+          ],
+          "pairs": 832,
+          "b_only_correct": 50,
+          "a_only_correct": 88,
+          "discordant_share": 0.1658653846153846,
+          "difference": -0.04567307692307692,
+          "mcnemar_exact_p": 0.0015398549685237163
+        },
+        {
+          "column": [
+            "meta-llama/Llama-3.2-1B-Instruct"
+          ],
+          "pairs": 832,
+          "b_only_correct": 75,
+          "a_only_correct": 97,
+          "discordant_share": 0.20673076923076922,
+          "difference": -0.026442307692307692,
+          "mcnemar_exact_p": 0.10905618827674654
+        },
+        {
+          "column": [
+            "Qwen/Qwen2.5-1.5B-Instruct"
+          ],
+          "pairs": 832,
+          "b_only_correct": 63,
+          "a_only_correct": 54,
+          "discordant_share": 0.140625,
+          "difference": 0.010817307692307692,
+          "mcnemar_exact_p": 0.4596913873255531
+        },
+        {
+          "column": [
+            "HuggingFaceTB/SmolLM2-1.7B-Instruct"
+          ],
+          "pairs": 832,
+          "b_only_correct": 9,
+          "a_only_correct": 13,
+          "discordant_share": 0.026442307692307692,
+          "difference": -0.004807692307692308,
+          "mcnemar_exact_p": 0.5234670639038086
+        }
+      ],
+      "status": "estimated",
+      "ci95": [
+        -0.06430288461538461,
+        -0.013221153846153844
+      ],
+      "ci90": [
+        -0.060096153846153855,
+        -0.017427884615384616
+      ],
+      "p": 0.0029997000299970002,
+      "bootstrap_replicates": 10000,
+      "dropped_replicates": 0,
+      "equivalent_within_margin": false,
+      "margin": 0.05,
+      "conditional_logit": {
+        "status": "estimated",
+        "strata": 3328,
+        "discordant_strata": 449,
+        "terms": {
+          "arm": {
+            "log_odds": 0.07254536315308391,
+            "se": 0.1697494163127304,
+            "odds_ratio": 1.0752415813323033,
+            "or_ci95": [
+              0.7709302478573483,
+              1.4996745314368876
+            ],
+            "p": 0.6691117633775443
+          },
+          "arm_x_interaction": {
+            "log_odds": -0.4645589157747779,
+            "se": 0.20547560593828115,
+            "odds_ratio": 0.6284122267883381,
+            "or_ci95": [
+              0.42009109300460173,
+              0.9400387995675781
+            ],
+            "p": 0.023765715909853623
+          }
+        }
+      },
+      "p_adjusted": 0.0029997000299970002,
+      "reject": true
+    }
+  },
+  "secondary": {
+    "H3": {
+      "label": "H3",
+      "arms": [
+        "O",
+        "S_1D"
+      ],
+      "columns": [
+        [
+          "allenai/OLMo-2-0425-1B-Instruct"
+        ],
+        [
+          "meta-llama/Llama-3.2-1B-Instruct"
+        ]
+      ],
+      "weights": [
+        0.5,
+        0.5
+      ],
+      "estimate": -0.30228365384615385,
+      "test": "permutation",
+      "detail": [
+        {
+          "column": [
+            "allenai/OLMo-2-0425-1B-Instruct"
+          ],
+          "pairs": 832,
+          "b_only_correct": 16,
+          "a_only_correct": 297,
+          "discordant_share": 0.3762019230769231,
+          "difference": -0.33774038461538464,
+          "mcnemar_exact_p": 3.4776519616854214e-68
+        },
+        {
+          "column": [
+            "meta-llama/Llama-3.2-1B-Instruct"
+          ],
+          "pairs": 832,
+          "b_only_correct": 29,
+          "a_only_correct": 251,
+          "discordant_share": 0.33653846153846156,
+          "difference": -0.2668269230769231,
+          "mcnemar_exact_p": 2.7179544069769582e-45
+        }
+      ],
+      "status": "estimated",
+      "ci95": [
+        -0.32992788461538464,
+        -0.27403846153846156
+      ],
+      "ci90": [
+        -0.32632211538461536,
+        -0.2782451923076923
+      ],
+      "p": 9.999000099990002e-05,
+      "bootstrap_replicates": 10000,
+      "dropped_replicates": 0,
+      "equivalent_within_margin": false,
+      "margin": 0.05,
+      "conditional_logit": {
+        "status": "estimated",
+        "strata": 1664,
+        "discordant_strata": 593,
+        "terms": {
+          "arm": {
+            "log_odds": -2.499553747537119,
+            "se": 0.15506719784380174,
+            "odds_ratio": 0.08212163743117126,
+            "or_ci95": [
+              0.06059881924549174,
+              0.111288692062733
+            ],
+            "p": 1.8712050911667e-58
+          }
+        }
+      },
+      "p_adjusted": 0.00039996000399960006,
+      "reject": true
+    },
+    "H4": {
+      "label": "H4",
+      "arms": [
+        "B",
+        "D"
+      ],
+      "columns": [
+        [
+          "allenai/OLMo-2-0425-1B-Instruct"
+        ],
+        [
+          "meta-llama/Llama-3.2-1B-Instruct"
+        ],
+        [
+          "Qwen/Qwen2.5-1.5B-Instruct"
+        ],
+        [
+          "HuggingFaceTB/SmolLM2-1.7B-Instruct"
+        ]
+      ],
+      "weights": [
+        0.5,
+        0.5,
+        -0.5,
+        -0.5
+      ],
+      "estimate": -0.3271276595744681,
+      "test": "bootstrap",
+      "detail": [
+        {
+          "column": [
+            "allenai/OLMo-2-0425-1B-Instruct"
+          ],
+          "pairs": 376,
+          "b_only_correct": 2,
+          "a_only_correct": 202,
+          "discordant_share": 0.5425531914893617,
+          "difference": -0.5319148936170213,
+          "mcnemar_exact_p": 1.6266184059419292e-57
+        },
+        {
+          "column": [
+            "meta-llama/Llama-3.2-1B-Instruct"
+          ],
+          "pairs": 376,
+          "b_only_correct": 4,
+          "a_only_correct": 107,
+          "discordant_share": 0.29521276595744683,
+          "difference": -0.27393617021276595,
+          "mcnemar_exact_p": 4.789431089465355e-27
+        },
+        {
+          "column": [
+            "Qwen/Qwen2.5-1.5B-Instruct"
+          ],
+          "pairs": 376,
+          "b_only_correct": 11,
+          "a_only_correct": 55,
+          "discordant_share": 0.17553191489361702,
+          "difference": -0.11702127659574468,
+          "mcnemar_exact_p": 3.601449657605633e-08
+        },
+        {
+          "column": [
+            "HuggingFaceTB/SmolLM2-1.7B-Instruct"
+          ],
+          "pairs": 376,
+          "b_only_correct": 8,
+          "a_only_correct": 21,
+          "discordant_share": 0.07712765957446809,
+          "difference": -0.034574468085106384,
+          "mcnemar_exact_p": 0.0241195447742939
+        }
+      ],
+      "status": "estimated",
+      "ci95": [
+        -0.37101063829787234,
+        -0.2845744680851064
+      ],
+      "ci90": [
+        -0.36309840425531914,
+        -0.2912234042553191
+      ],
+      "p": 0.00019998000199980003,
+      "bootstrap_replicates": 10000,
+      "dropped_replicates": 0,
+      "equivalent_within_margin": false,
+      "margin": 0.05,
+      "conditional_logit": {
+        "status": "estimated",
+        "strata": 1504,
+        "discordant_strata": 410,
+        "terms": {
+          "arm": {
+            "log_odds": -1.3860809410451747,
+            "se": 0.2564781626097528,
+            "odds_ratio": 0.2500533607126001,
+            "or_ci95": [
+              0.15125790747954335,
+              0.4133779466182423
+            ],
+            "p": 6.506762387628039e-08
+          },
+          "arm_x_interaction": {
+            "log_odds": -2.5553624216594235,
+            "se": 0.48544960834783485,
+            "odds_ratio": 0.0776640798214322,
+            "or_ci95": [
+              0.0299919528891514,
+              0.20111092187970075
+            ],
+            "p": 1.4102449502878766e-07
+          }
+        }
+      },
+      "p_adjusted": 0.00039996000399960006,
+      "reject": true
+    },
+    "H5": {
+      "label": "H5",
+      "arms": [
+        "O",
+        "S_R2L"
+      ],
+      "columns": [
+        [
+          "allenai/OLMo-2-0425-1B-Instruct"
+        ],
+        [
+          "meta-llama/Llama-3.2-1B-Instruct"
+        ]
+      ],
+      "weights": [
+        1.0,
+        -1.0
+      ],
+      "estimate": 0.04206730769230769,
+      "test": "bootstrap",
+      "detail": [
+        {
+          "column": [
+            "allenai/OLMo-2-0425-1B-Instruct"
+          ],
+          "pairs": 832,
+          "b_only_correct": 48,
+          "a_only_correct": 64,
+          "discordant_share": 0.1346153846153846,
+          "difference": -0.019230769230769232,
+          "mcnemar_exact_p": 0.1560663019937673
+        },
+        {
+          "column": [
+            "meta-llama/Llama-3.2-1B-Instruct"
+          ],
+          "pairs": 832,
+          "b_only_correct": 53,
+          "a_only_correct": 104,
+          "discordant_share": 0.18870192307692307,
+          "difference": -0.06129807692307692,
+          "mcnemar_exact_p": 5.739727469669599e-05
+        }
+      ],
+      "status": "estimated",
+      "ci95": [
+        0.004807692307692311,
+        0.07932692307692307
+      ],
+      "ci90": [
+        0.010817307692307696,
+        0.0733173076923077
+      ],
+      "p": 0.028397160283971604,
+      "bootstrap_replicates": 10000,
+      "dropped_replicates": 0,
+      "equivalent_within_margin": false,
+      "margin": 0.05,
+      "conditional_logit": {
+        "status": "estimated",
+        "strata": 1664,
+        "discordant_strata": 269,
+        "terms": {
+          "arm": {
+            "log_odds": -0.2873581198757483,
+            "se": 0.19093620958503513,
+            "odds_ratio": 0.7502430037907513,
+            "or_ci95": [
+              0.5160321475400572,
+              1.0907548442866666
+            ],
+            "p": 0.13232525567342399
+          },
+          "arm_x_interaction": {
+            "log_odds": -0.3868435452610668,
+            "se": 0.25483499542287735,
+            "odds_ratio": 0.6791973502584637,
+            "or_ci95": [
+              0.4121734767048159,
+              1.1192108824811442
+            ],
+            "p": 0.12901041976664843
+          }
+        }
+      },
+      "interpretation": "allenai/OLMo-2-0425-1B-Instruct − meta-llama/Llama-3.2-1B-Instruct",
+      "p_adjusted": 0.0378628803786288,
+      "reject": true
+    },
+    "H6": {
+      "label": "H6",
+      "arms": [
+        "O",
+        "S_R2L"
+      ],
+      "columns": [
+        [
+          "allenai/OLMo-2-0425-1B-Instruct",
+          "GSM8K"
+        ],
+        [
+          "allenai/OLMo-2-0425-1B-Instruct",
+          "MATH"
+        ],
+        [
+          "meta-llama/Llama-3.2-1B-Instruct",
+          "GSM8K"
+        ],
+        [
+          "meta-llama/Llama-3.2-1B-Instruct",
+          "MATH"
+        ]
+      ],
+      "weights": [
+        0.5,
+        -0.5,
+        0.5,
+        -0.5
+      ],
+      "estimate": -0.00800788954635108,
+      "test": "bootstrap",
+      "detail": [
+        {
+          "column": [
+            "allenai/OLMo-2-0425-1B-Instruct",
+            "GSM8K"
+          ],
+          "pairs": 507,
+          "b_only_correct": 38,
+          "a_only_correct": 51,
+          "discordant_share": 0.1755424063116371,
+          "difference": -0.02564102564102564,
+          "mcnemar_exact_p": 0.20311681873649565
+        },
+        {
+          "column": [
+            "allenai/OLMo-2-0425-1B-Instruct",
+            "MATH"
+          ],
+          "pairs": 325,
+          "b_only_correct": 10,
+          "a_only_correct": 13,
+          "discordant_share": 0.07076923076923076,
+          "difference": -0.009230769230769232,
+          "mcnemar_exact_p": 0.6776394844055176
+        },
+        {
+          "column": [
+            "meta-llama/Llama-3.2-1B-Instruct",
+            "GSM8K"
+          ],
+          "pairs": 507,
+          "b_only_correct": 39,
+          "a_only_correct": 70,
+          "discordant_share": 0.21499013806706113,
+          "difference": -0.0611439842209073,
+          "mcnemar_exact_p": 0.00385410818738131
+        },
+        {
+          "column": [
+            "meta-llama/Llama-3.2-1B-Instruct",
+            "MATH"
+          ],
+          "pairs": 325,
+          "b_only_correct": 14,
+          "a_only_correct": 34,
+          "discordant_share": 0.1476923076923077,
+          "difference": -0.06153846153846154,
+          "mcnemar_exact_p": 0.00551520148550111
+        }
+      ],
+      "status": "estimated",
+      "ci95": [
+        -0.046622421292978465,
+        0.030836645923521755
+      ],
+      "ci90": [
+        -0.040346583231695536,
+        0.0247036312349918
+      ],
+      "p": 0.7043295670432956,
+      "bootstrap_replicates": 10000,
+      "dropped_replicates": 0,
+      "equivalent_within_margin": true,
+      "margin": 0.05,
+      "by_stratum": {
+        "GSM8K": {
+          "label": "H6:GSM8K",
+          "arms": [
+            "O",
+            "S_R2L"
+          ],
+          "columns": [
+            [
+              "allenai/OLMo-2-0425-1B-Instruct",
+              "GSM8K"
+            ],
+            [
+              "allenai/OLMo-2-0425-1B-Instruct",
+              "MATH"
+            ],
+            [
+              "meta-llama/Llama-3.2-1B-Instruct",
+              "GSM8K"
+            ],
+            [
+              "meta-llama/Llama-3.2-1B-Instruct",
+              "MATH"
+            ]
+          ],
+          "weights": [
+            0.5,
+            0.0,
+            0.5,
+            0.0
+          ],
+          "estimate": -0.04339250493096647,
+          "test": "bootstrap",
+          "detail": [
+            {
+              "column": [
+                "allenai/OLMo-2-0425-1B-Instruct",
+                "GSM8K"
+              ],
+              "pairs": 507,
+              "b_only_correct": 38,
+              "a_only_correct": 51,
+              "discordant_share": 0.1755424063116371,
+              "difference": -0.02564102564102564,
+              "mcnemar_exact_p": 0.20311681873649565
+            },
+            {
+              "column": [
+                "allenai/OLMo-2-0425-1B-Instruct",
+                "MATH"
+              ],
+              "pairs": 325,
+              "b_only_correct": 10,
+              "a_only_correct": 13,
+              "discordant_share": 0.07076923076923076,
+              "difference": -0.009230769230769232,
+              "mcnemar_exact_p": 0.6776394844055176
+            },
+            {
+              "column": [
+                "meta-llama/Llama-3.2-1B-Instruct",
+                "GSM8K"
+              ],
+              "pairs": 507,
+              "b_only_correct": 39,
+              "a_only_correct": 70,
+              "discordant_share": 0.21499013806706113,
+              "difference": -0.0611439842209073,
+              "mcnemar_exact_p": 0.00385410818738131
+            },
+            {
+              "column": [
+                "meta-llama/Llama-3.2-1B-Instruct",
+                "MATH"
+              ],
+              "pairs": 325,
+              "b_only_correct": 14,
+              "a_only_correct": 34,
+              "discordant_share": 0.1476923076923077,
+              "difference": -0.06153846153846154,
+              "mcnemar_exact_p": 0.00551520148550111
+            }
+          ],
+          "status": "estimated",
+          "ci95": [
+            -0.07100591715976332,
+            -0.016765285996055226
+          ],
+          "ci90": [
+            -0.06607495069033531,
+            -0.020710059171597635
+          ],
+          "p": 0.0015998400159984002,
+          "bootstrap_replicates": 10000,
+          "dropped_replicates": 0,
+          "equivalent_within_margin": false,
+          "margin": 0.05
+        },
+        "MATH": {
+          "label": "H6:MATH",
+          "arms": [
+            "O",
+            "S_R2L"
+          ],
+          "columns": [
+            [
+              "allenai/OLMo-2-0425-1B-Instruct",
+              "GSM8K"
+            ],
+            [
+              "allenai/OLMo-2-0425-1B-Instruct",
+              "MATH"
+            ],
+            [
+              "meta-llama/Llama-3.2-1B-Instruct",
+              "GSM8K"
+            ],
+            [
+              "meta-llama/Llama-3.2-1B-Instruct",
+              "MATH"
+            ]
+          ],
+          "weights": [
+            0.0,
+            0.5,
+            0.0,
+            0.5
+          ],
+          "estimate": -0.03538461538461539,
+          "test": "bootstrap",
+          "detail": [
+            {
+              "column": [
+                "allenai/OLMo-2-0425-1B-Instruct",
+                "GSM8K"
+              ],
+              "pairs": 507,
+              "b_only_correct": 38,
+              "a_only_correct": 51,
+              "discordant_share": 0.1755424063116371,
+              "difference": -0.02564102564102564,
+              "mcnemar_exact_p": 0.20311681873649565
+            },
+            {
+              "column": [
+                "allenai/OLMo-2-0425-1B-Instruct",
+                "MATH"
+              ],
+              "pairs": 325,
+              "b_only_correct": 10,
+              "a_only_correct": 13,
+              "discordant_share": 0.07076923076923076,
+              "difference": -0.009230769230769232,
+              "mcnemar_exact_p": 0.6776394844055176
+            },
+            {
+              "column": [
+                "meta-llama/Llama-3.2-1B-Instruct",
+                "GSM8K"
+              ],
+              "pairs": 507,
+              "b_only_correct": 39,
+              "a_only_correct": 70,
+              "discordant_share": 0.21499013806706113,
+              "difference": -0.0611439842209073,
+              "mcnemar_exact_p": 0.00385410818738131
+            },
+            {
+              "column": [
+                "meta-llama/Llama-3.2-1B-Instruct",
+                "MATH"
+              ],
+              "pairs": 325,
+              "b_only_correct": 14,
+              "a_only_correct": 34,
+              "discordant_share": 0.1476923076923077,
+              "difference": -0.06153846153846154,
+              "mcnemar_exact_p": 0.00551520148550111
+            }
+          ],
+          "status": "estimated",
+          "ci95": [
+            -0.06461538461538462,
+            -0.007692307692307692
+          ],
+          "ci90": [
+            -0.05846153846153847,
+            -0.012307692307692306
+          ],
+          "p": 0.014798520147985201,
+          "bootstrap_replicates": 10000,
+          "dropped_replicates": 0,
+          "equivalent_within_margin": false,
+          "margin": 0.05
+        }
+      },
+      "interpretation": "efecto en GSM8K − efecto en MATH",
+      "p_adjusted": 0.7043295670432956,
+      "reject": false
+    }
+  },
+  "multiplicity": {
+    "primary": {
+      "method": "holm",
+      "alpha": 0.05,
+      "tested": [
+        "H1",
+        "H2"
+      ],
+      "untested": []
+    },
+    "secondary": {
+      "method": "fdr_bh",
+      "alpha": 0.05,
+      "tested": [
+        "H3",
+        "H4",
+        "H5",
+        "H6"
+      ],
+      "untested": []
+    }
+  },
+  "descriptive": {
+    "B_vs_O": {
+      "allenai/OLMo-2-0425-1B-Instruct": {
+        "label": "B_vs_O:allenai/OLMo-2-0425-1B-Instruct",
+        "arms": [
+          "O",
+          "B"
+        ],
+        "columns": [
+          [
+            "allenai/OLMo-2-0425-1B-Instruct"
+          ]
+        ],
+        "weights": [
+          1.0
+        ],
+        "estimate": 0.0023734177215189874,
+        "test": "bootstrap",
+        "detail": [
+          {
+            "column": [
+              "allenai/OLMo-2-0425-1B-Instruct"
+            ],
+            "pairs": 1264,
+            "b_only_correct": 108,
+            "a_only_correct": 105,
+            "discordant_share": 0.1685126582278481,
+            "difference": 0.0023734177215189874,
+            "mcnemar_exact_p": 0.8910428288985556
+          }
+        ],
+        "status": "estimated",
+        "ci95": [
+          -0.020569620253164556,
+          0.02531645569620253
+        ],
+        "ci90": [
+          -0.01661392405063291,
+          0.021360759493670885
+        ],
+        "p": 0.8719128087191281,
+        "bootstrap_replicates": 10000,
+        "dropped_replicates": 0,
+        "equivalent_within_margin": true,
+        "margin": 0.05
+      },
+      "meta-llama/Llama-3.2-1B-Instruct": {
+        "label": "B_vs_O:meta-llama/Llama-3.2-1B-Instruct",
+        "arms": [
+          "O",
+          "B"
+        ],
+        "columns": [
+          [
+            "meta-llama/Llama-3.2-1B-Instruct"
+          ]
+        ],
+        "weights": [
+          1.0
+        ],
+        "estimate": -0.07990506329113924,
+        "test": "bootstrap",
+        "detail": [
+          {
+            "column": [
+              "meta-llama/Llama-3.2-1B-Instruct"
+            ],
+            "pairs": 1264,
+            "b_only_correct": 114,
+            "a_only_correct": 215,
+            "discordant_share": 0.2602848101265823,
+            "difference": -0.07990506329113924,
+            "mcnemar_exact_p": 2.765567505210627e-08
+          }
+        ],
+        "status": "estimated",
+        "ci95": [
+          -0.10759493670886076,
+          -0.05221518987341772
+        ],
+        "ci90": [
+          -0.10284810126582279,
+          -0.05617088607594937
+        ],
+        "p": 0.00019998000199980003,
+        "bootstrap_replicates": 10000,
+        "dropped_replicates": 0,
+        "equivalent_within_margin": false,
+        "margin": 0.05
+      },
+      "Qwen/Qwen2.5-1.5B-Instruct": {
+        "label": "B_vs_O:Qwen/Qwen2.5-1.5B-Instruct",
+        "arms": [
+          "O",
+          "B"
+        ],
+        "columns": [
+          [
+            "Qwen/Qwen2.5-1.5B-Instruct"
+          ]
+        ],
+        "weights": [
+          1.0
+        ],
+        "estimate": 0.011867088607594937,
+        "test": "bootstrap",
+        "detail": [
+          {
+            "column": [
+              "Qwen/Qwen2.5-1.5B-Instruct"
+            ],
+            "pairs": 1264,
+            "b_only_correct": 124,
+            "a_only_correct": 109,
+            "discordant_share": 0.1843354430379747,
+            "difference": 0.011867088607594937,
+            "mcnemar_exact_p": 0.3590816087705509
+          }
+        ],
+        "status": "estimated",
+        "ci95": [
+          -0.011867088607594937,
+          0.03560126582278481
+        ],
+        "ci90": [
+          -0.007911392405063292,
+          0.03164556962025317
+        ],
+        "p": 0.33456654334566543,
+        "bootstrap_replicates": 10000,
+        "dropped_replicates": 0,
+        "equivalent_within_margin": true,
+        "margin": 0.05
+      },
+      "HuggingFaceTB/SmolLM2-1.7B-Instruct": {
+        "label": "B_vs_O:HuggingFaceTB/SmolLM2-1.7B-Instruct",
+        "arms": [
+          "O",
+          "B"
+        ],
+        "columns": [
+          [
+            "HuggingFaceTB/SmolLM2-1.7B-Instruct"
+          ]
+        ],
+        "weights": [
+          1.0
+        ],
+        "estimate": 0.013449367088607595,
+        "test": "bootstrap",
+        "detail": [
+          {
+            "column": [
+              "HuggingFaceTB/SmolLM2-1.7B-Instruct"
+            ],
+            "pairs": 1264,
+            "b_only_correct": 46,
+            "a_only_correct": 29,
+            "discordant_share": 0.05933544303797468,
+            "difference": 0.013449367088607595,
+            "mcnemar_exact_p": 0.06394991646706692
+          }
+        ],
+        "status": "estimated",
+        "ci95": [
+          0.0,
+          0.02689873417721519
+        ],
+        "ci90": [
+          0.0023734177215189874,
+          0.0245253164556962
+        ],
+        "p": 0.05299470052994701,
+        "bootstrap_replicates": 10000,
+        "dropped_replicates": 0,
+        "equivalent_within_margin": true,
+        "margin": 0.05
+      }
+    },
+    "W_vs_O": {
+      "allenai/OLMo-2-0425-1B-Instruct": {
+        "label": "W_vs_O:allenai/OLMo-2-0425-1B-Instruct",
+        "arms": [
+          "O",
+          "W"
+        ],
+        "columns": [
+          [
+            "allenai/OLMo-2-0425-1B-Instruct"
+          ]
+        ],
+        "weights": [
+          1.0
+        ],
+        "estimate": -0.021691973969631236,
+        "test": "bootstrap",
+        "detail": [
+          {
+            "column": [
+              "allenai/OLMo-2-0425-1B-Instruct"
+            ],
+            "pairs": 461,
+            "b_only_correct": 32,
+            "a_only_correct": 42,
+            "discordant_share": 0.16052060737527116,
+            "difference": -0.021691973969631236,
+            "mcnemar_exact_p": 0.29541328065567
+          }
+        ],
+        "status": "estimated",
+        "ci95": [
+          -0.05856832971800434,
+          0.015184381778741865
+        ],
+        "ci90": [
+          -0.05422993492407809,
+          0.008676789587852495
+        ],
+        "p": 0.27317268273172685,
+        "bootstrap_replicates": 10000,
+        "dropped_replicates": 0,
+        "equivalent_within_margin": false,
+        "margin": 0.05
+      },
+      "meta-llama/Llama-3.2-1B-Instruct": {
+        "label": "W_vs_O:meta-llama/Llama-3.2-1B-Instruct",
+        "arms": [
+          "O",
+          "W"
+        ],
+        "columns": [
+          [
+            "meta-llama/Llama-3.2-1B-Instruct"
+          ]
+        ],
+        "weights": [
+          1.0
+        ],
+        "estimate": -0.028199566160520606,
+        "test": "bootstrap",
+        "detail": [
+          {
+            "column": [
+              "meta-llama/Llama-3.2-1B-Instruct"
+            ],
+            "pairs": 461,
+            "b_only_correct": 38,
+            "a_only_correct": 51,
+            "discordant_share": 0.19305856832971802,
+            "difference": -0.028199566160520606,
+            "mcnemar_exact_p": 0.20311681873649565
+          }
+        ],
+        "status": "estimated",
+        "ci95": [
+          -0.06724511930585683,
+          0.013015184381778741
+        ],
+        "ci90": [
+          -0.06073752711496746,
+          0.004338394793926247
+        ],
+        "p": 0.18698130186981302,
+        "bootstrap_replicates": 10000,
+        "dropped_replicates": 0,
+        "equivalent_within_margin": false,
+        "margin": 0.05
+      },
+      "Qwen/Qwen2.5-1.5B-Instruct": {
+        "label": "W_vs_O:Qwen/Qwen2.5-1.5B-Instruct",
+        "arms": [
+          "O",
+          "W"
+        ],
+        "columns": [
+          [
+            "Qwen/Qwen2.5-1.5B-Instruct"
+          ]
+        ],
+        "weights": [
+          1.0
+        ],
+        "estimate": 0.006507592190889371,
+        "test": "bootstrap",
+        "detail": [
+          {
+            "column": [
+              "Qwen/Qwen2.5-1.5B-Instruct"
+            ],
+            "pairs": 461,
+            "b_only_correct": 39,
+            "a_only_correct": 36,
+            "discordant_share": 0.16268980477223427,
+            "difference": 0.006507592190889371,
+            "mcnemar_exact_p": 0.8175538505509841
+          }
+        ],
+        "status": "estimated",
+        "ci95": [
+          -0.03036876355748373,
+          0.04338394793926247
+        ],
+        "ci90": [
+          -0.02386117136659436,
+          0.0368763557483731
+        ],
+        "p": 0.7733226677332267,
+        "bootstrap_replicates": 10000,
+        "dropped_replicates": 0,
+        "equivalent_within_margin": true,
+        "margin": 0.05
+      },
+      "HuggingFaceTB/SmolLM2-1.7B-Instruct": {
+        "label": "W_vs_O:HuggingFaceTB/SmolLM2-1.7B-Instruct",
+        "arms": [
+          "O",
+          "W"
+        ],
+        "columns": [
+          [
+            "HuggingFaceTB/SmolLM2-1.7B-Instruct"
+          ]
+        ],
+        "weights": [
+          1.0
+        ],
+        "estimate": 0.006507592190889371,
+        "test": "bootstrap",
+        "detail": [
+          {
+            "column": [
+              "HuggingFaceTB/SmolLM2-1.7B-Instruct"
+            ],
+            "pairs": 461,
+            "b_only_correct": 15,
+            "a_only_correct": 12,
+            "discordant_share": 0.05856832971800434,
+            "difference": 0.006507592190889371,
+            "mcnemar_exact_p": 0.7011080384254456
+          }
+        ],
+        "status": "estimated",
+        "ci95": [
+          -0.015184381778741865,
+          0.028199566160520606
+        ],
+        "ci90": [
+          -0.013015184381778741,
+          0.026030368763557483
+        ],
+        "p": 0.624937506249375,
+        "bootstrap_replicates": 10000,
+        "dropped_replicates": 0,
+        "equivalent_within_margin": true,
+        "margin": 0.05
+      }
+    }
+  },
+  "quality": {
+    "duplicate_generations": {
+      "variants": 348,
+      "same_classification": 348,
+      "agreement": 1.0
+    },
+    "failure_rate": {
+      "allenai/OLMo-2-0425-1B-Instruct": {
+        "B": 0.0,
+        "D": 0.0,
+        "N": 0.0,
+        "O": 0.0,
+        "S_1D": 0.0,
+        "S_R2L": 0.0,
+        "W": 0.0
+      },
+      "meta-llama/Llama-3.2-1B-Instruct": {
+        "B": 0.0,
+        "D": 0.0,
+        "N": 0.0,
+        "O": 0.0,
+        "S_1D": 0.0,
+        "S_R2L": 0.0,
+        "W": 0.0
+      },
+      "Qwen/Qwen2.5-1.5B-Instruct": {
+        "B": 0.0,
+        "D": 0.0,
+        "N": 0.0,
+        "O": 0.0,
+        "W": 0.0
+      },
+      "HuggingFaceTB/SmolLM2-1.7B-Instruct": {
+        "B": 0.0,
+        "D": 0.0,
+        "N": 0.0,
+        "O": 0.0,
+        "W": 0.0
+      }
+    },
+    "failure_threshold": 0.02,
+    "failure_bounds_required": [],
+    "indeterminate_rate": {
+      "allenai/OLMo-2-0425-1B-Instruct": {
+        "B": 0.10047468354430379,
+        "D": 0.1622340425531915,
+        "N": 0.10576923076923077,
+        "O": 0.1875,
+        "S_1D": 0.25841346153846156,
+        "S_R2L": 0.20552884615384615,
+        "W": 0.13449023861171366
+      },
+      "meta-llama/Llama-3.2-1B-Instruct": {
+        "B": 0.15585443037974683,
+        "D": 0.09042553191489362,
+        "N": 0.17307692307692307,
+        "O": 0.17151162790697674,
+        "S_1D": 0.19110576923076922,
+        "S_R2L": 0.1935096153846154,
+        "W": 0.08893709327548807
+      },
+      "Qwen/Qwen2.5-1.5B-Instruct": {
+        "B": 0.16693037974683544,
+        "D": 0.10106382978723404,
+        "N": 0.21995192307692307,
+        "O": 0.20276162790697674,
+        "W": 0.10629067245119306
+      },
+      "HuggingFaceTB/SmolLM2-1.7B-Instruct": {
+        "B": 0.014240506329113924,
+        "D": 0.023936170212765957,
+        "N": 0.016826923076923076,
+        "O": 0.05159883720930233,
+        "W": 0.02386117136659436
+      }
+    },
+    "indeterminate_gap_flags": [
+      {
+        "model": "Qwen/Qwen2.5-1.5B-Instruct",
+        "arms": [
+          "B",
+          "N"
+        ],
+        "indeterminate_rates": [
+          0.16693037974683544,
+          0.21995192307692307
+        ]
+      }
+    ],
+    "token_limit_rate": {
+      "allenai/OLMo-2-0425-1B-Instruct": {
+        "B": 0.04588607594936709,
+        "D": 0.125,
+        "N": 0.056490384615384616,
+        "O": 0.053052325581395346,
+        "S_1D": 0.1045673076923077,
+        "S_R2L": 0.051682692307692304,
+        "W": 0.052060737527114966
+      },
+      "meta-llama/Llama-3.2-1B-Instruct": {
+        "B": 0.0680379746835443,
+        "D": 0.05585106382978723,
+        "N": 0.09134615384615384,
+        "O": 0.07049418604651163,
+        "S_1D": 0.0889423076923077,
+        "S_R2L": 0.09375,
+        "W": 0.028199566160520606
+      },
+      "Qwen/Qwen2.5-1.5B-Instruct": {
+        "B": 0.060126582278481014,
+        "D": 0.05319148936170213,
+        "N": 0.08173076923076923,
+        "O": 0.0806686046511628,
+        "W": 0.039045553145336226
+      },
+      "HuggingFaceTB/SmolLM2-1.7B-Instruct": {
+        "B": 0.004746835443037975,
+        "D": 0.007978723404255319,
+        "N": 0.002403846153846154,
+        "O": 0.019622093023255814,
+        "W": 0.008676789587852495
+      }
+    },
+    "accuracy": {
+      "allenai/OLMo-2-0425-1B-Instruct": {
+        "B": {
+          "accuracy": 0.4786392405063291,
+          "n": 1264
+        },
+        "D": {
+          "accuracy": 0.031914893617021274,
+          "n": 376
+        },
+        "N": {
+          "accuracy": 0.38221153846153844,
+          "n": 832
+        },
+        "O": {
+          "accuracy": 0.45130813953488375,
+          "n": 1376
+        },
+        "S_1D": {
+          "accuracy": 0.08653846153846154,
+          "n": 832
+        },
+        "S_R2L": {
+          "accuracy": 0.4050480769230769,
+          "n": 832
+        },
+        "W": {
+          "accuracy": 0.5466377440347071,
+          "n": 461
+        }
+      },
+      "meta-llama/Llama-3.2-1B-Instruct": {
+        "B": {
+          "accuracy": 0.314873417721519,
+          "n": 1264
+        },
+        "D": {
+          "accuracy": 0.05851063829787234,
+          "n": 376
+        },
+        "N": {
+          "accuracy": 0.2644230769230769,
+          "n": 832
+        },
+        "O": {
+          "accuracy": 0.3808139534883721,
+          "n": 1376
+        },
+        "S_1D": {
+          "accuracy": 0.10216346153846154,
+          "n": 832
+        },
+        "S_R2L": {
+          "accuracy": 0.3076923076923077,
+          "n": 832
+        },
+        "W": {
+          "accuracy": 0.40563991323210413,
+          "n": 461
+        }
+      },
+      "Qwen/Qwen2.5-1.5B-Instruct": {
+        "B": {
+          "accuracy": 0.28955696202531644,
+          "n": 1264
+        },
+        "D": {
+          "accuracy": 0.20212765957446807,
+          "n": 376
+        },
+        "N": {
+          "accuracy": 0.265625,
+          "n": 832
+        },
+        "O": {
+          "accuracy": 0.2819767441860465,
+          "n": 1376
+        },
+        "W": {
+          "accuracy": 0.3123644251626898,
+          "n": 461
+        }
+      },
+      "HuggingFaceTB/SmolLM2-1.7B-Instruct": {
+        "B": {
+          "accuracy": 0.05379746835443038,
+          "n": 1264
+        },
+        "D": {
+          "accuracy": 0.03723404255319149,
+          "n": 376
+        },
+        "N": {
+          "accuracy": 0.03485576923076923,
+          "n": 832
+        },
+        "O": {
+          "accuracy": 0.04142441860465116,
+          "n": 1376
+        },
+        "W": {
+          "accuracy": 0.04772234273318872,
+          "n": 461
+        }
+      }
+    }
+  },
+  "sensitivity": {
+    "S1_excluding_indeterminate": {
+      "H1": {
+        "label": "S1:H1",
+        "arms": [
+          "O",
+          "S_R2L"
+        ],
+        "columns": [
+          [
+            "allenai/OLMo-2-0425-1B-Instruct"
+          ],
+          [
+            "meta-llama/Llama-3.2-1B-Instruct"
+          ]
+        ],
+        "weights": [
+          0.5,
+          0.5
+        ],
+        "estimate": -0.044019017466836736,
+        "test": "permutation",
+        "detail": [
+          {
+            "column": [
+              "allenai/OLMo-2-0425-1B-Instruct"
+            ],
+            "pairs": 601,
+            "b_only_correct": 37,
+            "a_only_correct": 49,
+            "discordant_share": 0.14309484193011648,
+            "difference": -0.019966722129783693,
+            "mcnemar_exact_p": 0.2353798622110552
+          },
+          {
+            "column": [
+              "meta-llama/Llama-3.2-1B-Instruct"
+            ],
+            "pairs": 617,
+            "b_only_correct": 45,
+            "a_only_correct": 87,
+            "discordant_share": 0.21393841166936792,
+            "difference": -0.06807131280388978,
+            "mcnemar_exact_p": 0.0003231561316328427
+          }
+        ],
+        "status": "estimated",
+        "ci95": [
+          -0.06732663854369639,
+          -0.02087150321720299
+        ],
+        "ci90": [
+          -0.06373164925447802,
+          -0.02420139830031574
+        ],
+        "p": 0.00019998000199980003,
+        "bootstrap_replicates": 10000,
+        "dropped_replicates": 0,
+        "equivalent_within_margin": false,
+        "margin": 0.05,
+        "conditional_logit": {
+          "status": "estimated",
+          "strata": 1218,
+          "discordant_strata": 218,
+          "terms": {
+            "arm": {
+              "log_odds": -0.5059275632502308,
+              "se": 0.13981424294289652,
+              "odds_ratio": 0.6029460453738394,
+              "or_ci95": [
+                0.4584250612468986,
+                0.7930280527053354
+              ],
+              "p": 0.0002962358829999792
+            }
+          }
+        }
+      },
+      "H2": {
+        "label": "S1:H2",
+        "arms": [
+          "B",
+          "N"
+        ],
+        "columns": [
+          [
+            "allenai/OLMo-2-0425-1B-Instruct"
+          ],
+          [
+            "meta-llama/Llama-3.2-1B-Instruct"
+          ],
+          [
+            "Qwen/Qwen2.5-1.5B-Instruct"
+          ],
+          [
+            "HuggingFaceTB/SmolLM2-1.7B-Instruct"
+          ]
+        ],
+        "weights": [
+          0.5,
+          0.5,
+          -0.5,
+          -0.5
+        ],
+        "estimate": -0.048681804431859585,
+        "test": "bootstrap",
+        "detail": [
+          {
+            "column": [
+              "allenai/OLMo-2-0425-1B-Instruct"
+            ],
+            "pairs": 694,
+            "b_only_correct": 44,
+            "a_only_correct": 82,
+            "discordant_share": 0.18155619596541786,
+            "difference": -0.05475504322766571,
+            "mcnemar_exact_p": 0.0009052774630786407
+          },
+          {
+            "column": [
+              "meta-llama/Llama-3.2-1B-Instruct"
+            ],
+            "pairs": 621,
+            "b_only_correct": 64,
+            "a_only_correct": 86,
+            "discordant_share": 0.24154589371980675,
+            "difference": -0.03542673107890499,
+            "mcnemar_exact_p": 0.08607110318597101
+          },
+          {
+            "column": [
+              "Qwen/Qwen2.5-1.5B-Instruct"
+            ],
+            "pairs": 579,
+            "b_only_correct": 49,
+            "a_only_correct": 42,
+            "discordant_share": 0.15716753022452504,
+            "difference": 0.012089810017271158,
+            "mcnemar_exact_p": 0.5296020954762455
+          },
+          {
+            "column": [
+              "HuggingFaceTB/SmolLM2-1.7B-Instruct"
+            ],
+            "pairs": 815,
+            "b_only_correct": 9,
+            "a_only_correct": 13,
+            "discordant_share": 0.026993865030674847,
+            "difference": -0.0049079754601227,
+            "mcnemar_exact_p": 0.5234670639038086
+          }
+        ],
+        "status": "estimated",
+        "ci95": [
+          -0.07953876752363732,
+          -0.01668654806484072
+        ],
+        "ci90": [
+          -0.07469912551019328,
+          -0.022156501720695495
+        ],
+        "p": 0.0035996400359964,
+        "bootstrap_replicates": 10000,
+        "dropped_replicates": 0,
+        "equivalent_within_margin": false,
+        "margin": 0.05,
+        "conditional_logit": {
+          "status": "estimated",
+          "strata": 2709,
+          "discordant_strata": 389,
+          "terms": {
+            "arm": {
+              "log_odds": 0.05391963938253468,
+              "se": 0.1882126050385091,
+              "odds_ratio": 1.055399786168704,
+              "or_ci95": [
+                0.7298105581297432,
+                1.5262436206724845
+              ],
+              "p": 0.7745085064899768
+            },
+            "arm_x_interaction": {
+              "log_odds": -0.49579465769879677,
+              "se": 0.22502393769640536,
+              "odds_ratio": 0.6090866994970722,
+              "or_ci95": [
+                0.3918667300951306,
+                0.9467162660483449
+              ],
+              "p": 0.027573793855916268
+            }
+          }
+        }
+      }
+    },
+    "S2_test_only": {
+      "label": "S2:H1",
+      "arms": [
+        "O",
+        "S_R2L"
+      ],
+      "columns": [
+        [
+          "allenai/OLMo-2-0425-1B-Instruct"
+        ],
+        [
+          "meta-llama/Llama-3.2-1B-Instruct"
+        ]
+      ],
+      "weights": [
+        0.5,
+        0.5
+      ],
+      "estimate": 0.015789473684210527,
+      "test": "permutation",
+      "detail": [
+        {
+          "column": [
+            "allenai/OLMo-2-0425-1B-Instruct"
+          ],
+          "pairs": 95,
+          "b_only_correct": 7,
+          "a_only_correct": 8,
+          "discordant_share": 0.15789473684210525,
+          "difference": -0.010526315789473684,
+          "mcnemar_exact_p": 1.0
+        },
+        {
+          "column": [
+            "meta-llama/Llama-3.2-1B-Instruct"
+          ],
+          "pairs": 95,
+          "b_only_correct": 11,
+          "a_only_correct": 7,
+          "discordant_share": 0.18947368421052632,
+          "difference": 0.042105263157894736,
+          "mcnemar_exact_p": 0.480682373046875
+        }
+      ],
+      "status": "estimated",
+      "ci95": [
+        -0.042105263157894736,
+        0.0736842105263158
+      ],
+      "ci90": [
+        -0.031842105263157665,
+        0.06315789473684211
+      ],
+      "p": 0.7313268673132687,
+      "bootstrap_replicates": 10000,
+      "dropped_replicates": 0,
+      "equivalent_within_margin": false,
+      "margin": 0.05,
+      "conditional_logit": {
+        "status": "estimated",
+        "strata": 190,
+        "discordant_strata": 33,
+        "terms": {
+          "arm": {
+            "log_odds": 0.18224115764233842,
+            "se": 0.34960166426502576,
+            "odds_ratio": 1.1999035248963708,
+            "or_ci95": [
+              0.6047346493657423,
+              2.380826814816702
+            ],
+            "p": 0.6021701333105806
+          }
+        }
+      }
+    },
+    "S3_arm_by_origin": {
+      "label": "S3",
+      "arms": [
+        "O",
+        "S_R2L"
+      ],
+      "columns": [
+        [
+          "allenai/OLMo-2-0425-1B-Instruct",
+          "test"
+        ],
+        [
+          "allenai/OLMo-2-0425-1B-Instruct",
+          "train"
+        ],
+        [
+          "meta-llama/Llama-3.2-1B-Instruct",
+          "test"
+        ],
+        [
+          "meta-llama/Llama-3.2-1B-Instruct",
+          "train"
+        ]
+      ],
+      "weights": [
+        -0.5,
+        0.5,
+        -0.5,
+        0.5
+      ],
+      "estimate": -0.06327929729343712,
+      "test": "bootstrap",
+      "detail": [
+        {
+          "column": [
+            "allenai/OLMo-2-0425-1B-Instruct",
+            "test"
+          ],
+          "pairs": 95,
+          "b_only_correct": 7,
+          "a_only_correct": 8,
+          "discordant_share": 0.15789473684210525,
+          "difference": -0.010526315789473684,
+          "mcnemar_exact_p": 1.0
+        },
+        {
+          "column": [
+            "allenai/OLMo-2-0425-1B-Instruct",
+            "train"
+          ],
+          "pairs": 737,
+          "b_only_correct": 41,
+          "a_only_correct": 56,
+          "discordant_share": 0.13161465400271372,
+          "difference": -0.0203527815468114,
+          "mcnemar_exact_p": 0.1548157850344288
+        },
+        {
+          "column": [
+            "meta-llama/Llama-3.2-1B-Instruct",
+            "test"
+          ],
+          "pairs": 95,
+          "b_only_correct": 11,
+          "a_only_correct": 7,
+          "discordant_share": 0.18947368421052632,
+          "difference": 0.042105263157894736,
+          "mcnemar_exact_p": 0.480682373046875
+        },
+        {
+          "column": [
+            "meta-llama/Llama-3.2-1B-Instruct",
+            "train"
+          ],
+          "pairs": 737,
+          "b_only_correct": 42,
+          "a_only_correct": 97,
+          "discordant_share": 0.18860244233378562,
+          "difference": -0.07462686567164178,
+          "mcnemar_exact_p": 3.5124579221918283e-06
+        }
+      ],
+      "status": "estimated",
+      "ci95": [
+        -0.12774962304509432,
+        -0.0017120096971488116
+      ],
+      "ci90": [
+        -0.11645511903901597,
+        -0.010706216301377832
+      ],
+      "p": 0.0461953804619538,
+      "bootstrap_replicates": 10000,
+      "dropped_replicates": 0,
+      "equivalent_within_margin": false,
+      "margin": 0.05,
+      "by_stratum": {
+        "train": {
+          "label": "S3:train",
+          "arms": [
+            "O",
+            "S_R2L"
+          ],
+          "columns": [
+            [
+              "allenai/OLMo-2-0425-1B-Instruct",
+              "test"
+            ],
+            [
+              "allenai/OLMo-2-0425-1B-Instruct",
+              "train"
+            ],
+            [
+              "meta-llama/Llama-3.2-1B-Instruct",
+              "test"
+            ],
+            [
+              "meta-llama/Llama-3.2-1B-Instruct",
+              "train"
+            ]
+          ],
+          "weights": [
+            0.0,
+            0.5,
+            0.0,
+            0.5
+          ],
+          "estimate": -0.04748982360922659,
+          "test": "bootstrap",
+          "detail": [
+            {
+              "column": [
+                "allenai/OLMo-2-0425-1B-Instruct",
+                "test"
+              ],
+              "pairs": 95,
+              "b_only_correct": 7,
+              "a_only_correct": 8,
+              "discordant_share": 0.15789473684210525,
+              "difference": -0.010526315789473684,
+              "mcnemar_exact_p": 1.0
+            },
+            {
+              "column": [
+                "allenai/OLMo-2-0425-1B-Instruct",
+                "train"
+              ],
+              "pairs": 737,
+              "b_only_correct": 41,
+              "a_only_correct": 56,
+              "discordant_share": 0.13161465400271372,
+              "difference": -0.0203527815468114,
+              "mcnemar_exact_p": 0.1548157850344288
+            },
+            {
+              "column": [
+                "meta-llama/Llama-3.2-1B-Instruct",
+                "test"
+              ],
+              "pairs": 95,
+              "b_only_correct": 11,
+              "a_only_correct": 7,
+              "discordant_share": 0.18947368421052632,
+              "difference": 0.042105263157894736,
+              "mcnemar_exact_p": 0.480682373046875
+            },
+            {
+              "column": [
+                "meta-llama/Llama-3.2-1B-Instruct",
+                "train"
+              ],
+              "pairs": 737,
+              "b_only_correct": 42,
+              "a_only_correct": 97,
+              "discordant_share": 0.18860244233378562,
+              "difference": -0.07462686567164178,
+              "mcnemar_exact_p": 3.5124579221918283e-06
+            }
+          ],
+          "status": "estimated",
+          "ci95": [
+            -0.06852103120759837,
+            -0.027137042062415198
+          ],
+          "ci90": [
+            -0.06512890094979647,
+            -0.030529172320217096
+          ],
+          "p": 0.00019998000199980003,
+          "bootstrap_replicates": 10000,
+          "dropped_replicates": 0,
+          "equivalent_within_margin": false,
+          "margin": 0.05
+        },
+        "test": {
+          "label": "S3:test",
+          "arms": [
+            "O",
+            "S_R2L"
+          ],
+          "columns": [
+            [
+              "allenai/OLMo-2-0425-1B-Instruct",
+              "test"
+            ],
+            [
+              "allenai/OLMo-2-0425-1B-Instruct",
+              "train"
+            ],
+            [
+              "meta-llama/Llama-3.2-1B-Instruct",
+              "test"
+            ],
+            [
+              "meta-llama/Llama-3.2-1B-Instruct",
+              "train"
+            ]
+          ],
+          "weights": [
+            0.5,
+            0.0,
+            0.5,
+            0.0
+          ],
+          "estimate": 0.015789473684210527,
+          "test": "bootstrap",
+          "detail": [
+            {
+              "column": [
+                "allenai/OLMo-2-0425-1B-Instruct",
+                "test"
+              ],
+              "pairs": 95,
+              "b_only_correct": 7,
+              "a_only_correct": 8,
+              "discordant_share": 0.15789473684210525,
+              "difference": -0.010526315789473684,
+              "mcnemar_exact_p": 1.0
+            },
+            {
+              "column": [
+                "allenai/OLMo-2-0425-1B-Instruct",
+                "train"
+              ],
+              "pairs": 737,
+              "b_only_correct": 41,
+              "a_only_correct": 56,
+              "discordant_share": 0.13161465400271372,
+              "difference": -0.0203527815468114,
+              "mcnemar_exact_p": 0.1548157850344288
+            },
+            {
+              "column": [
+                "meta-llama/Llama-3.2-1B-Instruct",
+                "test"
+              ],
+              "pairs": 95,
+              "b_only_correct": 11,
+              "a_only_correct": 7,
+              "discordant_share": 0.18947368421052632,
+              "difference": 0.042105263157894736,
+              "mcnemar_exact_p": 0.480682373046875
+            },
+            {
+              "column": [
+                "meta-llama/Llama-3.2-1B-Instruct",
+                "train"
+              ],
+              "pairs": 737,
+              "b_only_correct": 42,
+              "a_only_correct": 97,
+              "discordant_share": 0.18860244233378562,
+              "difference": -0.07462686567164178,
+              "mcnemar_exact_p": 3.5124579221918283e-06
+            }
+          ],
+          "status": "estimated",
+          "ci95": [
+            -0.042105263157894736,
+            0.07894736842105263
+          ],
+          "ci90": [
+            -0.031578947368421054,
+            0.06842105263157894
+          ],
+          "p": 0.6667333266673333,
+          "bootstrap_replicates": 10000,
+          "dropped_replicates": 0,
+          "equivalent_within_margin": false,
+          "margin": 0.05
+        }
+      },
+      "interpretation": "efecto en train − efecto en test"
+    },
+    "S4_failure_bounds": {
+      "status": "not_required",
+      "reason": "fallos ≤ 2% en los brazos de H1 y H2"
+    },
+    "S5_without_bf16": {
+      "status": "not_applicable",
+      "excluded": [
+        "Qwen/Qwen2.5-1.5B-Instruct",
+        "HuggingFaceTB/SmolLM2-1.7B-Instruct",
+        "allenai/OLMo-2-0425-1B-Instruct",
+        "meta-llama/Llama-3.2-1B-Instruct"
+      ],
+      "reason": "sin los modelos en bfloat16 no quedan modelos de ambas familias"
+    },
+    "S6_strict_format": {
+      "H1": {
+        "label": "S6:H1",
+        "arms": [
+          "O",
+          "S_R2L"
+        ],
+        "columns": [
+          [
+            "allenai/OLMo-2-0425-1B-Instruct"
+          ],
+          [
+            "meta-llama/Llama-3.2-1B-Instruct"
+          ]
+        ],
+        "weights": [
+          0.5,
+          0.5
+        ],
+        "estimate": -0.019831730769230768,
+        "test": "permutation",
+        "detail": [
+          {
+            "column": [
+              "allenai/OLMo-2-0425-1B-Instruct"
+            ],
+            "pairs": 832,
+            "b_only_correct": 41,
+            "a_only_correct": 41,
+            "discordant_share": 0.0985576923076923,
+            "difference": 0.0,
+            "mcnemar_exact_p": 1.0
+          },
+          {
+            "column": [
+              "meta-llama/Llama-3.2-1B-Instruct"
+            ],
+            "pairs": 832,
+            "b_only_correct": 49,
+            "a_only_correct": 82,
+            "discordant_share": 0.15745192307692307,
+            "difference": -0.039663461538461536,
+            "mcnemar_exact_p": 0.00498134790178047
+          }
+        ],
+        "status": "estimated",
+        "ci95": [
+          -0.03665865384615385,
+          -0.0024038461538461535
+        ],
+        "ci90": [
+          -0.034254807692307696,
+          -0.004807692307692308
+        ],
+        "p": 0.03189681031896811,
+        "bootstrap_replicates": 10000,
+        "dropped_replicates": 0,
+        "equivalent_within_margin": true,
+        "margin": 0.05,
+        "conditional_logit": {
+          "status": "estimated",
+          "strata": 1664,
+          "discordant_strata": 213,
+          "terms": {
+            "arm": {
+              "log_odds": -0.3123467778590923,
+              "se": 0.138712330465984,
+              "odds_ratio": 0.7317277372481482,
+              "or_ci95": [
+                0.557541716979817,
+                0.9603325906421408
+              ],
+              "p": 0.02433748801887689
+            }
+          }
+        }
+      },
+      "H2": {
+        "label": "S6:H2",
+        "arms": [
+          "B",
+          "N"
+        ],
+        "columns": [
+          [
+            "allenai/OLMo-2-0425-1B-Instruct"
+          ],
+          [
+            "meta-llama/Llama-3.2-1B-Instruct"
+          ],
+          [
+            "Qwen/Qwen2.5-1.5B-Instruct"
+          ],
+          [
+            "HuggingFaceTB/SmolLM2-1.7B-Instruct"
+          ]
+        ],
+        "weights": [
+          0.5,
+          0.5,
+          -0.5,
+          -0.5
+        ],
+        "estimate": -0.013822115384615384,
+        "test": "bootstrap",
+        "detail": [
+          {
+            "column": [
+              "allenai/OLMo-2-0425-1B-Instruct"
+            ],
+            "pairs": 832,
+            "b_only_correct": 60,
+            "a_only_correct": 92,
+            "discordant_share": 0.18269230769230768,
+            "difference": -0.038461538461538464,
+            "mcnemar_exact_p": 0.011673129672852273
+          },
+          {
+            "column": [
+              "meta-llama/Llama-3.2-1B-Instruct"
+            ],
+            "pairs": 832,
+            "b_only_correct": 72,
+            "a_only_correct": 71,
+            "discordant_share": 0.171875,
+            "difference": 0.001201923076923077,
+            "mcnemar_exact_p": 1.0
+          },
+          {
+            "column": [
+              "Qwen/Qwen2.5-1.5B-Instruct"
+            ],
+            "pairs": 832,
+            "b_only_correct": 39,
+            "a_only_correct": 42,
+            "discordant_share": 0.09735576923076923,
+            "difference": -0.003605769230769231,
+            "mcnemar_exact_p": 0.8243132151052083
+          },
+          {
+            "column": [
+              "HuggingFaceTB/SmolLM2-1.7B-Instruct"
+            ],
+            "pairs": 832,
+            "b_only_correct": 7,
+            "a_only_correct": 12,
+            "discordant_share": 0.02283653846153846,
+            "difference": -0.006009615384615385,
+            "mcnemar_exact_p": 0.359283447265625
+          }
+        ],
+        "status": "estimated",
+        "ci95": [
+          -0.03665865384615385,
+          0.009615384615384616
+        ],
+        "ci90": [
+          -0.03365384615384615,
+          0.006009615384615384
+        ],
+        "p": 0.2623737626237376,
+        "bootstrap_replicates": 10000,
+        "dropped_replicates": 0,
+        "equivalent_within_margin": true,
+        "margin": 0.05,
+        "conditional_logit": {
+          "status": "estimated",
+          "strata": 3328,
+          "discordant_strata": 395,
+          "terms": {
+            "arm": {
+              "log_odds": -0.16129173537012306,
+              "se": 0.20065085640512972,
+              "odds_ratio": 0.8510437553227137,
+              "or_ci95": [
+                0.5743248009462301,
+                1.2610903660794472
+              ],
+              "p": 0.4214877993339836
+            },
+            "arm_x_interaction": {
+              "log_odds": -0.04961858998870271,
+              "se": 0.23231762224893068,
+              "odds_ratio": 0.9515923021244393,
+              "or_ci95": [
+                0.6035340841523937,
+                1.5003757587845568
+              ],
+              "p": 0.8308739518942306
+            }
+          }
+        }
+      }
+    }
+  },
+  "power": {
+    "assumptions": {
+      "discordant": 0.15,
+      "alpha": 0.025,
+      "power": 0.8,
+      "target_effect": 0.05
+    },
+    "H1_per_model": {
+      "allenai/OLMo-2-0425-1B-Instruct": {
+        "pairs": 832,
+        "mde": 0.041331703279751046,
+        "observed_discordant_share": 0.1346153846153846
+      },
+      "meta-llama/Llama-3.2-1B-Instruct": {
+        "pairs": 832,
+        "mde": 0.041331703279751046,
+        "observed_discordant_share": 0.18870192307692307
+      }
+    },
+    "target_met": true
+  },
+  "confirmatory": true
+}

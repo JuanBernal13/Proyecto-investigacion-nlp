@@ -16,7 +16,8 @@ sys.path.insert(0, str(ROOT))
 from src.evaluation import evaluate  # noqa: E402
 from src.inference.engine import canonical, exclusive_lock, utc_now  # noqa: E402
 from src.transformations.core import require  # noqa: E402
-from prepare_pilot_conditions import read_jsonl, sha256, verify_artifacts, write_json  # noqa: E402
+from prepare_pilot_conditions import read_jsonl, sha256, write_json  # noqa: E402
+from src.study.protocol import manifest_of, verify_conditions  # noqa: E402
 
 
 def load_config(root: Path) -> dict[str, Any]:
@@ -32,8 +33,9 @@ def load_config(root: Path) -> dict[str, Any]:
 
 
 def conditions_dir(root: Path) -> Path:
-    config = json.loads((root / 'configs/transformations.json').read_text(encoding='utf-8'))
-    return root / config['default_output_dir']
+    """Las mismas condiciones que usa la inferencia (configs/inference.json)."""
+    config = json.loads((root / 'configs/inference.json').read_text(encoding='utf-8'))
+    return root / config['conditions_dir']
 
 
 def identity(root: Path, config: dict[str, Any]) -> dict[str, Any]:
@@ -69,7 +71,7 @@ def evaluate_run(source: Path, output: Path, gold: dict[str, dict[str, Any]],
     for variant, payload, status, result in tasks:
         task = json.loads(payload)
         require(task['variant_id'] == variant and task['id'] in gold
-                and task['dataset'] in {'GSM8K', 'MATH'} and task['condition'] in {'O', 'B', 'N', 'D', 'W'}
+                and task['dataset'] in {'GSM8K', 'MATH'} and task['condition'] in {'O', 'B', 'N', 'D', 'W', 'S_R2L', 'S_1D'}
                 and type(task['applicable']) is bool, 'Tarea incompatible con referencias')
         require(task['id'].startswith(task['dataset']+'-'), 'Dataset e identificador inconsistentes')
         require(status in {'generated', 'failed', 'started', 'context_overflow', 'pending', 'not_applicable'},
@@ -109,7 +111,8 @@ def evaluate_run(source: Path, output: Path, gold: dict[str, dict[str, Any]],
             elif status != 'generated':
                 verdict = {'classification': 'indeterminate', 'reason': 'inference_'+status}
             else:
-                verdict = evaluate(task['dataset'], generated['text'], gold[task['id']], config)
+                verdict = evaluate(task['dataset'], generated['text'], gold[task['id']], config,
+                                   truncated=bool(generated.get('reached_token_limit')))
             row = {**{k: task[k] for k in ('id', 'dataset', 'condition', 'applicable')},
                    'source_status': status, 'evaluated_at': utc_now(),
                    'reached_token_limit': generated.get('reached_token_limit')
@@ -133,7 +136,7 @@ def evaluate_run(source: Path, output: Path, gold: dict[str, dict[str, Any]],
 
 
 def check(root: Path, config: dict[str, Any]) -> dict[str, Any]:
-    verify_artifacts(root, conditions_dir(root))
+    verify_conditions(root, conditions_dir(root))
     gold = references(root, config)
     controls = []
     for problem_id, reference in gold.items():
@@ -156,6 +159,8 @@ def main() -> int:
     parser.add_argument('--output-dir', type=Path)
     parser.add_argument('--resume', action='store_true')
     parser.add_argument('--report', type=Path)
+    parser.add_argument('--conditions-dir', type=Path,
+                        help='Conjunto evaluado (por defecto, el del piloto); un conjunto del estudio aporta sus referencias')
     args = parser.parse_args()
     try:
         require(sys.version_info[:2] == (3, 11), 'Usar Python 3.11 del proyecto')
@@ -168,7 +173,11 @@ def main() -> int:
         else:
             require(args.input_db and args.output_dir and args.report is None,
                     '--evaluate requiere --input-db y --output-dir; no acepta --report')
-            verify_artifacts(ROOT, conditions_dir(ROOT))
+            directory = ROOT / args.conditions_dir if args.conditions_dir else conditions_dir(ROOT)
+            verify_conditions(ROOT, directory)
+            manifest = manifest_of(directory)
+            if manifest['schema_version'] == 3:  # el estudio usa sus propias referencias (ignoradas por git)
+                config = {**config, 'gold_path': manifest['gold_path']}
             with exclusive_lock(ROOT / 'experiments/.inference.lock'):
                 result = evaluate_run(ROOT / args.input_db, ROOT / args.output_dir,
                                       references(ROOT, config), config, identity(ROOT, config), resume=args.resume)

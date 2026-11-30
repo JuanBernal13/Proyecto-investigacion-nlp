@@ -10,8 +10,9 @@ from typing import Any
 
 import numpy as np
 import torch
-from transformers import AutoModelForCausalLM, AutoTokenizer
+from transformers import AutoModelForCausalLM, AutoTokenizer, BatchEncoding
 
+from src.segmentation import force_prompt
 from src.transformations.core import require
 
 
@@ -32,7 +33,9 @@ class TransformersBackend:
         torch.backends.cudnn.benchmark = False
         torch.backends.cuda.matmul.allow_tf32 = False
         torch.backends.cudnn.allow_tf32 = False
-        dtype = torch.float16 if self.device == 'cuda' else torch.float32
+        # float16 por defecto en GPU; bfloat16 solo si el modelo lo declara tras la comprobación §10.1.
+        dtype = ({'float16': torch.float16, 'bfloat16': torch.bfloat16}[model.get('cuda_dtype', 'float16')]
+                 if self.device == 'cuda' else torch.float32)
         kwargs = {'revision': model['revision'], 'local_files_only': not allow_download, 'trust_remote_code': False}
         self.tokenizer = AutoTokenizer.from_pretrained(model['id'], **kwargs)
         template = self.tokenizer.get_chat_template()
@@ -80,10 +83,19 @@ class TransformersBackend:
         encoded = self.tokenizer.apply_chat_template(
             [{'role': 'user', 'content': message}], tokenize=True, add_generation_prompt=True,
             return_tensors='pt', return_dict=True, truncation=False,
+            # Variables fijas de plantilla (p. ej. date_string): sin ellas Llama 3.2 usa la fecha del día.
+            **self.config['chat_template_kwargs'],
         )
         ids = encoded['input_ids'][0].tolist()
+        forced = {}
+        if task.get('forced_segmentation') is not None:
+            canonical_ids = ids
+            ids, forced = force_prompt(self.tokenizer, self.config, message, task['forced_segmentation'], canonical_ids)
+            encoded = BatchEncoding({'input_ids': torch.tensor([ids], dtype=torch.long),
+                                     'attention_mask': torch.ones((1, len(ids)), dtype=torch.long)})
+            forced['canonical_input_token_ids'] = canonical_ids
         base = {'input_tokens': len(ids), 'input_token_ids': ids,
-                'prompt_sha256': hashlib.sha256(message.encode('utf-8')).hexdigest()}
+                'prompt_sha256': hashlib.sha256(message.encode('utf-8')).hexdigest(), **forced}
         if len(ids) + self.config['max_new_tokens'] > self.config['max_context_tokens']:
             return {**base, 'status': 'context_overflow', 'generation_attempted': False,
                     'reason': 'input_plus_reserved_output_exceeds_total_context'}

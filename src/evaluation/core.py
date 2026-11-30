@@ -45,27 +45,47 @@ def extract_boxed(text: str) -> str:
     return answers[-1][2]
 
 
-def extract_prediction(text: str, dataset: str) -> tuple[str, str]:
-    """GSM8K exige un delimitador único; MATH toma el último completo (propuesta 5.6)."""
-    if '<final>' in text or '</final>' in text:
-        if dataset == 'MATH':
-            matches = list(re.finditer(r'<final>((?:(?!<final>|</final>).)*)</final>', text, re.DOTALL))
-            if matches and matches[-1][1].strip():
-                return matches[-1][1].strip(), 'final_tag'
-            return extract_boxed(text), 'boxed_fallback'
-        if text.count('<final>') != 1 or text.count('</final>') != 1:
-            raise ExtractionError('multiple_or_incomplete_final')
-        match = re.search(r'<final>(.*?)</final>', text, re.DOTALL)
-        if match is None or not match[1].strip():
-            raise ExtractionError('empty_or_malformed_final')
-        return match[1].strip(), 'final_tag'
+# Extracciones añadidas en el plan v1.4 (más tolerantes con el formato); el análisis las cuenta como fallo en la
+# sensibilidad 6 para reproducir las reglas estrictas de v1.3.
+LENIENT_EXTRACTIONS = frozenset({'last_final_tag', 'last_number_fallback', 'tag_last_number'})
+NUMBER = re.compile(r'-?\d[\d,]*(?:\.\d+)?')
+NUM_TAG = re.compile(r'<num>\s*(\d[\d ,]*?)\s*</num>')
+
+
+def normalize_num_tags(text: str) -> str:
+    """v1.4: <num>…</num> copiado del enunciado se lee como define el prompt (un entero; los espacios entre
+    dígitos son formato): '<num>12 0 0 0</num>' -> '12000', '<num>12,000</num>' -> '12,000'."""
+    return NUM_TAG.sub(lambda m: re.sub(r'(?<=\d) +(?=\d)', '', m[1]), text)
+
+
+def extract_prediction(text: str, dataset: str, truncated: bool = False) -> tuple[str, str]:
+    """MATH toma la última etiqueta completa o el último \\boxed (propuesta 5.6).
+
+    GSM8K (v1.4): una etiqueta completa -> esa; varias -> la última completa; ninguna -> línea «Final answer» o,
+    si la respuesta terminó sola (no cortada por el límite de tokens), el último número del texto.
+    """
+    text = normalize_num_tags(text)
+    tags = [m[1].strip() for m in re.finditer(r'<final>((?:(?!<final>|</final>).)*)</final>', text, re.DOTALL)]
     if dataset == 'MATH':
+        if tags and tags[-1]:
+            return tags[-1], 'final_tag'
         return extract_boxed(text), 'boxed_fallback'
+    if len(tags) == 1 and tags[0] and text.count('<final>') == 1 and text.count('</final>') == 1:
+        return tags[0], 'final_tag'
+    complete = [t for t in tags if t]
+    if complete:
+        return complete[-1], 'last_final_tag'
     lines = [line.strip() for line in text.splitlines() if line.strip()]
     match = re.fullmatch(r'Final answer\s*(?:is\s*:?\s*|:\s*)(.+)', lines[-1], re.IGNORECASE) if lines else None
-    if match is None:
+    if match is not None:
+        return match[1].strip(), 'final_line_fallback'
+    if truncated:
+        # Una respuesta cortada (p. ej. un bucle) no tiene respuesta final: su último número sería casual.
+        raise ExtractionError('truncated_without_final')
+    numbers = NUMBER.findall(text)
+    if not numbers:
         raise ExtractionError('no_final_answer')
-    return match[1].strip(), 'final_line_fallback'
+    return numbers[-1].rstrip(','), 'last_number_fallback'
 
 
 def unwrap_math(text: str) -> str:
@@ -80,6 +100,20 @@ def unwrap_math(text: str) -> str:
         if len(blocks) != 1 or blocks[0][:2] != (0, len(value)):
             raise ExtractionError('boxed_has_extra_content')
         value = blocks[0][2]
+    return value
+
+
+def strip_currency(prediction: str) -> str:
+    """v1.4: quita un signo de dólar inicial ($60,000 o \\$60,000) y un punto final («60000.») de la PREDICCIÓN.
+
+    Solo se aplica a la respuesta del modelo, nunca a la referencia: así la validez de las referencias (y los
+    conjuntos preparados, que la usan) no cambia. Un par $...$ es notación matemática y lo resuelve unwrap_math.
+    """
+    value = prediction.strip()
+    pattern = r'^([+-]?)\\\$\s*' if value.endswith('$') else r'^([+-]?)\\?\$\s*'
+    value = re.sub(pattern, r'\1', value)
+    if value.endswith('.') and not value.endswith('..'):
+        value = value[:-1].rstrip()
     return value
 
 
@@ -121,17 +155,22 @@ def symbolic_compare(gold: str, prediction: str, timeout: float) -> dict[str, An
         return indeterminate('verifier_error', error=f'{type(exc).__name__}: {exc}')
 
 
-def evaluate(dataset: str, response: str, reference: dict[str, Any], config: dict[str, Any]) -> dict[str, Any]:
-    """Evalúa una salida; las referencias se reciben únicamente en este módulo."""
+def evaluate(dataset: str, response: str, reference: dict[str, Any], config: dict[str, Any],
+             truncated: bool = False) -> dict[str, Any]:
+    """Evalúa una salida; las referencias se reciben únicamente en este módulo.
+
+    truncated: la generación llegó al límite de tokens (v1.4: sin respaldo del último número en GSM8K).
+    """
     if dataset not in {'GSM8K', 'MATH'}:
         raise ValueError('Dataset no admitido')
     if not isinstance(response, str) or len(response) > config['max_response_chars']:
         return indeterminate('response_size_or_type')
     try:
-        prediction, extraction = extract_prediction(response, dataset)
+        prediction, extraction = extract_prediction(response, dataset, truncated)
     except ExtractionError as exc:
         return indeterminate(str(exc), extraction=None)
-    details = {'prediction': prediction, 'extraction': extraction,
+    raw_prediction, prediction = prediction, strip_currency(prediction)
+    details = {'prediction': raw_prediction, 'extraction': extraction,
                'final_open_count': response.count('<final>'),
                'fallback_used': extraction != 'final_tag'}
     if len(prediction) > config['max_answer_chars']:
@@ -147,7 +186,15 @@ def evaluate(dataset: str, response: str, reference: dict[str, Any], config: dic
             try:
                 predicted = numeric_value(prediction)
             except (ExtractionError, ValueError, ZeroDivisionError) as exc:
-                return indeterminate('prediction_numeric_parse', error=str(exc), **details)
+                # v1.4: la respuesta trae texto o cuentas ('14000 steps', '8000 + 6000 = 14000'): último número.
+                numbers = NUMBER.findall(prediction)
+                try:
+                    predicted = numeric_value(numbers[-1].rstrip(',')) if numbers else None
+                except (ExtractionError, ValueError, ZeroDivisionError):
+                    predicted = None
+                if predicted is None:
+                    return indeterminate('prediction_numeric_parse', error=str(exc), **details)
+                details = {**details, 'extraction': 'tag_last_number', 'fallback_used': True}
             return {'classification': 'correct' if gold == predicted else 'incorrect',
                     'reason': 'exact_rational', 'reference_normalized': str(gold),
                     'prediction_normalized': str(predicted), **details}

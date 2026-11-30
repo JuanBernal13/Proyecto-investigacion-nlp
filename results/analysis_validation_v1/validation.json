@@ -1,0 +1,98 @@
+{
+  "schema_version": 1,
+  "timestamp_utc": "2026-11-23T08:37:07.102573+00:00",
+  "status": "passed",
+  "settings": {
+    "output_dir": "results/analysis_validation_v1",
+    "reps": 1000,
+    "problems": 600,
+    "n_boot": 2000,
+    "n_perm": 2000,
+    "seed": 2026
+  },
+  "tolerances": {
+    "coverage": 0.017230060940112778,
+    "type_i": 0.017230060940112778
+  },
+  "code_hashes": {
+    "src/analysis/stats.py": "8c1f4ad1439310a8d8f46a585a3788f82f8abeaab044c7cd18cfce1652a0f25f",
+    "src/analysis/simulate.py": "bba3229c728e312fe94472148a387fe7fc558b89edb02ded49daad3ae45fdc8f",
+    "scripts/validate_analysis.py": "79d31f901ef892e0a7710001efca7e9b916bde32f94b487f4fc86a1e3d9ed47f"
+  },
+  "scenarios": [
+    {
+      "name": "H1_null",
+      "truth": 0.0,
+      "reps": 1000,
+      "coverage95": 0.958,
+      "rejection_rate_005": 0.041,
+      "mean_estimate": -0.00015499999999999997,
+      "bias": -0.00015499999999999997,
+      "mean_discordant_share": 0.15651833333333331,
+      "problems": 600,
+      "n_boot": 2000,
+      "n_perm": 2000,
+      "test": "permutation",
+      "checks": {
+        "coverage_ok": true,
+        "type_i_ok": true
+      },
+      "seconds": 51.3
+    },
+    {
+      "name": "H1_5pp",
+      "truth": 0.04999999999999999,
+      "reps": 1000,
+      "coverage95": 0.948,
+      "rejection_rate_005": 0.985,
+      "mean_estimate": 0.049620833333333336,
+      "bias": -0.00037916666666665266,
+      "mean_discordant_share": 0.16318583333333334,
+      "problems": 600,
+      "n_boot": 2000,
+      "n_perm": 2000,
+      "test": "permutation",
+      "checks": {
+        "coverage_ok": true
+      },
+      "seconds": 51.5
+    },
+    {
+      "name": "H2_null_common_format",
+      "truth": 0.0,
+      "reps": 1000,
+      "coverage95": 0.947,
+      "rejection_rate_005": 0.052,
+      "mean_estimate": -8.916666666666678e-05,
+      "bias": -8.916666666666678e-05,
+      "mean_discordant_share": 0.15660875,
+      "problems": 600,
+      "n_boot": 2000,
+      "n_perm": 2000,
+      "test": "bootstrap",
+      "checks": {
+        "coverage_ok": true,
+        "type_i_ok": true
+      },
+      "seconds": 47.2
+    },
+    {
+      "name": "H2_5pp",
+      "truth": 0.04999999999999999,
+      "reps": 1000,
+      "coverage95": 0.947,
+      "rejection_rate_005": 0.872,
+      "mean_estimate": 0.049715,
+      "bias": -0.00028499999999998665,
+      "mean_discordant_share": 0.15808250000000001,
+      "problems": 600,
+      "n_boot": 2000,
+      "n_perm": 2000,
+      "test": "bootstrap",
+      "checks": {
+        "coverage_ok": true
+      },
+      "seconds": 47.3
+    }
+  ]
+}
