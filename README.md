@@ -109,7 +109,7 @@ Candidatos descartados en la misma revisión: StableLM-2-1.6B-chat (tiene tokens
 
 ## Métricas de tokenización
 
-`scripts/measure_tokenization.py` mide, con el tokenizador oficial de cada revisión fijada y sin pesos, cada variante aplicable de cada modelo; resultado en `data/processed/tokenization_v3/` (un JSONL por modelo y `manifest.json` con hashes y resúmenes por condición). Para cada entero aprobado, localizado en el texto de su variante (dentro de las etiquetas en B/N/D, desplazado en W), guarda sus tokens, dígitos por token, separadores (comas, espacios), tokens mixtos y **tokens que cruzan una frontera de miles** (`straddling_tokens`: en `123│45`, `123` mezcla miles y unidades; en `12│345`, ninguno). Por variante: tokens de entrada y del problema, ajuste al contexto y tokens con dígitos fuera de los enteros aprobados (fechas, decimales y otros protegidos). En S_R2L y S_1D usa la misma función que construye la entrada del modelo.
+`scripts/measure_tokenization.py` mide, con el tokenizador oficial de cada revisión fijada y sin pesos, cada variante aplicable de cada modelo; resultado en `data/processed/tokenization_v4/` (un JSONL por modelo y `manifest.json` con hashes y resúmenes por condición). Para cada entero aprobado, localizado en el texto de su variante (dentro de las etiquetas en B/N/D, desplazado en W), guarda sus tokens, dígitos por token, separadores (comas, espacios), tokens mixtos y **tokens que cruzan una frontera de miles** (`straddling_tokens`: en `123│45`, `123` mezcla miles y unidades; en `12│345`, ninguno). Por variante: tokens de entrada y del problema, ajuste al contexto y tokens con dígitos fuera de los enteros aprobados (fechas, decimales y otros protegidos). En S_R2L y S_1D usa la misma función que construye la entrada del modelo.
 
 Piloto (14 enteros de ≥4 dígitos, todos de longitud no múltiplo de 3):
 
@@ -140,10 +140,10 @@ Inferencia y evaluación usan diarios SQLite separados, escritura incremental y 
 ## Qué existe
 
 - `fuentes/`: 7.473 problemas GSM8K y 12.000 MATH de entrenamiento (desarrollo). Los conjuntos de prueba (GSM8K test, MATH-500) **no** están en el repositorio, que es público: `scripts/fetch_sources.py` los descarga en `fuentes_test/` (ignorado) y verifica su SHA-256.
-- `salida/`, `data/processed/`: piloto de 40 problemas, su revisión (hecha con IA), `conditions_v2/` (variantes vigentes, W emparejada con B) y `tokenization_v3/` (métricas vigentes). `conditions_v1/`, `tokenization_v1/` y `tokenization_v2/` se conservan como registro histórico.
+- `salida/`, `data/processed/`: piloto de 40 problemas, su revisión (hecha con IA), `conditions_v2/` (variantes vigentes, W emparejada con B) y `tokenization_v4/` (métricas vigentes). `conditions_v1/`, `tokenization_v1/`, `tokenization_v2/` y `tokenization_v3/` se conservan como registro histórico.
 - `data/study/samples_v1/`: muestras A (600), B (1.427 candidatos), auditoría de desarrollo (50) y reparto de la revisión entre R1, R2 y R3; solo identificadores y hashes.
 - `data/study/reviews/R1.jsonl`, `R2.jsonl`, `R3.jsonl`: borradores de revisión (pendientes), uno por revisor, sin texto de los enunciados.
-- `docs/plan_de_analisis.md`: plan de análisis y preregistro v1.2.
+- `docs/plan_de_analisis.md`: plan de análisis y preregistro v1.3.
 - `src/`: transformaciones (bloqueadas por hash), segmentación forzada, inferencia, evaluación, análisis y estudio (`src/study/`).
 - `scripts/`: ver «Cómo ejecutar» y `GUIA_DEL_EQUIPO.md`.
 - `results/analysis_validation_v1/`: validación del análisis con simulación (superada).
@@ -154,7 +154,7 @@ Inferencia y evaluación usan diarios SQLite separados, escritura incremental y 
 Solo trabajo humano y ejecuciones; el detalle, el orden y el reparto entre tres personas están en [`GUIA_DEL_EQUIPO.md`](GUIA_DEL_EQUIPO.md):
 
 1. Revisión humana de 2.035 problemas (`scripts/review_tool.py`), incluida la auditoría de los 50 casos de desarrollo y la adjudicación de `GSM8K-train-03515`.
-2. Preparar los conjuntos finales (`scripts/prepare_study.py --name v1`).
+2. Preparar los conjuntos finales (`scripts/prepare_study.py --name v2`).
 3. Comprobación en GPU de los cuatro modelos (`scripts/gpu_preflight.py`) y ejecución y auditoría del piloto.
 4. Congelar el protocolo (`scripts/freeze_protocol.py`) y etiquetar `protocol-v1`.
 5. Ejecutar y evaluar los conjuntos A y B (`scripts/run_study.py`): ~20.800 generaciones.
@@ -180,7 +180,7 @@ python scripts/validate_pilot_review.py
 python scripts/prepare_pilot_conditions.py --verify-dir data/processed/conditions_v1
 python scripts/prepare_conditions_v2.py --verify-dir data/processed/conditions_v2
 python scripts/run_inference.py --check
-python scripts/measure_tokenization.py --verify-dir data/processed/tokenization_v3
+python scripts/measure_tokenization.py --verify-dir data/processed/tokenization_v4
 python scripts/fetch_sources.py --check
 python scripts/select_samples.py --verify-dir data/study/samples_v1
 python scripts/review_tool.py status

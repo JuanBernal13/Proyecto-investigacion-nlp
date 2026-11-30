@@ -1,6 +1,6 @@
 # Plan de análisis y preregistro
 
-**Estado:** v1.2 (2026-11-23). Decisiones de diseño resueltas y código de análisis validado; **todavía no congelado**: faltan los pasos 3–4 de §12 (hashes y etiqueta). Ninguna generación de los modelos del estudio existe todavía; nada de este plan se ha ajustado a resultados.
+**Estado:** v1.3 (2026-11-29). Decisiones de diseño resueltas y código de análisis validado; **todavía no congelado**: faltan los pasos 3–4 de §12 (hashes y etiqueta). No existe ninguna generación de las muestras A y B; solo las del preflight en GPU sobre tareas del piloto (§10.1). Nada de este plan se ha ajustado a resultados.
 
 | Versión | Fecha | Cambio |
 |---|---|---|
@@ -9,6 +9,7 @@
 | v1.0 (sin cambio de diseño) | 2026-11-23 | Código de análisis implementado y validado con simulación (§10.3, §13). |
 | v1.1 | 2026-11-23 | W emparejada en tokens con B (`conditions_v2`); antes de cualquier generación. |
 | v1.2 | 2026-11-23 | Implementación de las muestras (§4.2-4.4): marco sin figuras [asy], exclusión por contaminación, definición de la auditoría de desarrollo, conjunto B con O/B/N, regla de variantes repetidas (§6.6), comprobaciones en GPU y piloto previos (§10), congelación por archivo de bloqueo (§12). Antes de cualquier generación. |
+| v1.3 | 2026-11-29 | Precisión `bfloat16` en los cuatro modelos (§10.1) tras el preflight en float16: Qwen2.5 y OLMo-2 dieron salidas degeneradas. La sensibilidad 5 (§6.5) deja de ser aplicable. Detector de salidas degeneradas corregido (un solo carácter repetido). Ejecución en RunPod: RTX 3090 (Community Cloud), Linux, PyTorch 2.6.0+cu126 desde `requirements.txt`. Conjunto preparado `v2` y `tokenization_v4` (mismo contenido; cambian solo los hashes de `configs/models.json`). Antes de cualquier generación de A o B y antes del piloto. |
 
 Las decisiones se tomaron antes de existir ninguna generación de los modelos del estudio.
 
@@ -187,7 +188,7 @@ Se informan junto al análisis primario. No sustituyen su conclusión; una discr
 2. H1 solo con problemas de prueba (GSM8K test y MATH-500).
 3. H1 con el término brazo × origen (train/test). Una interacción indicaría que la memorización modula el efecto.
 4. Cotas de peor y mejor caso si los fallos superan el 2 % (§9).
-5. H1 y H2 sin los modelos que hayan cambiado a `bfloat16` (§10.1), si alguno lo hizo.
+5. H1 y H2 sin los modelos que hayan cambiado a `bfloat16` (§10.1), si alguno lo hizo. **v1.3: no aplicable.** Los cuatro modelos usan `bfloat16`, así que no quedan modelos de ambas familias; la precisión ya no difiere entre familias y no puede confundir H2.
 
 ### 6.6 Variantes repetidas (v1.2)
 
@@ -246,6 +247,7 @@ Se ejecutan sobre el piloto o datos de desarrollo y no tocan las muestras A y B:
 Implementación (v1.2): `scripts/gpu_preflight.py`, por modelo y en la GPU del estudio. Genera dos veces cada una de 8 tareas O del piloto y 2 S_R2L, y comprueba determinismo, salidas degeneradas, formato `<final>`, velocidad y memoria. Antes de congelar se ejecuta además el **piloto completo** (cuatro modelos, `run_study.py --set pilot`) para auditar el verificador con salidas reales (tasas de `indeterminate`, cortes por límite de tokens). El piloto no entra en ningún análisis confirmatorio; si obliga a cambiar el prompt, el verificador o los límites, el cambio se hace antes de congelar y se registra en este documento.
 
 1. **Precisión numérica:** prueba de humo por modelo en `float16`. Si aparecen salidas degeneradas (NaN, repeticiones, texto vacío), cambiar ese modelo a `bfloat16` y documentarlo.
+   **Resultado (2026-11-29, RTX 3090, v1.3).** En `float16`, Qwen2.5 produjo solo `!` hasta el límite de 1.024 tokens en las 8 tareas (id 0 tras NaN; 0 % de `<final>`) y OLMo-2 dio salidas degeneradas (veredicto `switch_to_bfloat16`, 50 % de `<final>`); SmolLM2 pasó; Llama-3.2 no llegó a ejecutarse. El detector original no vio el caso de Qwen2.5 (la cadena de `!` no tiene espacios y cuenta como una sola palabra); se añadió la detección por carácter dominante. Se cambian **los cuatro** modelos a `bfloat16`, no solo los que fallaron: los cuatro se publican en `bfloat16` (`torch_dtype` de cada `config.json`) y, con precisión mixta, la precisión diferiría entre bloques y controles, que es justo la comparación de H2. Los informes en `float16` se conservan en `results/preflight_fp16/`.
 2. **Determinismo:** repetir un 5 % aleatorio (semilla 2026) de tareas O del piloto por modelo. Se informa el porcentaje de salidas idénticas. Si es < 99 %, la variación de hardware forma parte del ruido y así se informa.
 3. **Código de análisis** probado con datos simulados en los que el efecto verdadero es conocido (0 y 5 puntos), comprobando la cobertura de los intervalos. **Hecho (2026-11-23)**: `results/analysis_validation_v1/validation.json`, 1.000 repeticiones por escenario, 600 problemas, 2.000 réplicas de bootstrap y de permutación (el análisis real usa 10.000). Criterio: cobertura dentro de 0,95 ± 0,017 y, sin efecto, tasa de rechazo dentro de 0,05 ± 0,017.
 

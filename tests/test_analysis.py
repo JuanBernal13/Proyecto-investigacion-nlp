@@ -146,6 +146,15 @@ def test_plan_sensitivity_and_quality(simulated: tuple[pd.DataFrame, dict[str, A
     assert result['power']['H1_per_model'][OLMO]['pairs'] > 0
 
 
+def test_s5_not_applicable_when_every_model_uses_bf16() -> None:
+    # v1.3: los cuatro modelos en bfloat16 -> la sensibilidad 5 no deja modelos que comparar.
+    s = Scenario(problems=120, conditions=('O', 'S_R2L', 'S_1D', 'B', 'N', 'D', 'W'))
+    table = simulate(s, rng_for(13, 'bf16'))
+    fast = {**CONFIG, 'n_bootstrap': 60, 'n_permutations': 60, 'bf16_models': ORDER}
+    sens = plan.run(table, fast, ORDER)['sensitivity']['S5_without_bf16']
+    assert sens['status'] == 'not_applicable' and sens['excluded'] == ORDER
+
+
 def test_h2_detects_interaction_but_not_common_format_effect() -> None:
     s = Scenario(problems=800, conditions=('B', 'N', 'O', 'S_R2L'))
     common = with_effect(with_effect(s, 'chunked', ('B', 'N'), 0.06), 'digit', ('B', 'N'), 0.06)

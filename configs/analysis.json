@@ -10,6 +10,6 @@
   "failure_threshold": 0.02,
   "indeterminate_gap_flag": 0.05,
   "power_assumptions": {"discordant": 0.15, "alpha": 0.025, "power": 0.80, "target_effect": 0.05},
-  "bf16_models": [],
-  "note": "Parámetros de docs/plan_de_analisis.md v1.0 (§6-§9). bf16_models: modelos que hayan pasado a bfloat16 en §10.1; se excluyen en la sensibilidad 5."
+  "bf16_models": ["Qwen/Qwen2.5-1.5B-Instruct", "HuggingFaceTB/SmolLM2-1.7B-Instruct", "allenai/OLMo-2-0425-1B-Instruct", "meta-llama/Llama-3.2-1B-Instruct"],
+  "note": "Parámetros de docs/plan_de_analisis.md v1.0 (§6-§9). bf16_models: modelos que hayan pasado a bfloat16 en §10.1; se excluyen en la sensibilidad 5. Desde v1.3 los cuatro usan bfloat16, así que la sensibilidad 5 no es aplicable (no quedan modelos de ambas familias)."
 }

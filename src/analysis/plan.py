@@ -169,7 +169,12 @@ class Runner:
             {'status': 'not_required', 'reason': f"fallos ≤ {self.config['failure_threshold']:.0%} en los brazos de H1 y H2"},
         }
         excluded = [m for m in self.config['bf16_models'] if m in self.all]
-        if excluded:
+        remaining = self.frame.loc[~self.frame['model'].isin(excluded), 'family']
+        if excluded and remaining.nunique() < 2:
+            # v1.3: con todos (o una familia entera) en bfloat16 no queda comparación sin bfloat16.
+            out['S5_without_bf16'] = {'status': 'not_applicable', 'excluded': excluded,
+                                      'reason': 'sin los modelos en bfloat16 no quedan modelos de ambas familias'}
+        elif excluded:
             frame = self.frame[~self.frame['model'].isin(excluded)]
             sub = Runner(frame, self.config, [m for m in self.all if m not in excluded])
             out['S5_without_bf16'] = {'excluded': excluded, 'H1': sub.h1(frame, label='S5:H1'),

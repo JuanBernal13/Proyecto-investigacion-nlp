@@ -4,7 +4,7 @@
 
 Genera cada tarea DOS veces y comprueba:
   - determinismo: mismos tokens de salida en ambas generaciones;
-  - salida degenerada (vacía o con >50 % de 4-gramas repetidos), típica de float16 inestable;
+  - salida degenerada (vacía, >50 % de un solo carácter o >50 % de 4-gramas repetidos), típica de float16 inestable;
   - formato: presencia de <final>…</final>;
   - coste: tokens/s, segundos por tarea y memoria GPU máxima.
 En modelos de bloques incluye dos tareas S_R2L para probar la segmentación forzada en GPU.
@@ -13,6 +13,7 @@ Escribe results/preflight/<modelo>.json (nunca sobrescribe). Veredicto: pass | s
 from __future__ import annotations
 
 import argparse
+from collections import Counter
 from datetime import datetime, timezone
 import json
 from pathlib import Path
@@ -30,6 +31,11 @@ from src.transformations.core import require  # noqa: E402
 def degenerate(text: str) -> bool:
     words = text.split()
     if not words:
+        return True
+    # Un solo carácter dominante sin espacios ('!!!!…', id 0 tras NaN en float16) es una única «palabra»
+    # y escapa a los 4-gramas: se detecta por caracteres (plan v1.3).
+    chars = ''.join(words)
+    if len(chars) >= 40 and Counter(chars).most_common(1)[0][1] / len(chars) > 0.5:
         return True
     grams = [tuple(words[i:i + 4]) for i in range(len(words) - 3)]
     return len(grams) >= 40 and 1 - len(set(grams)) / len(grams) > 0.5

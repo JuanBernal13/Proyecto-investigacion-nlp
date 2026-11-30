@@ -2,10 +2,10 @@
   "schema_version": 1,
   "protocol_frozen": false,
   "models": [
-    {"id": "Qwen/Qwen2.5-1.5B-Instruct", "revision": "989aa7980e4cf806f80c7fef2b1adb7bc71aa306", "number_segmentation": "single_digit"},
-    {"id": "HuggingFaceTB/SmolLM2-1.7B-Instruct", "revision": "31b70e2e869a7173562077fd711b654946d38674", "number_segmentation": "single_digit"},
-    {"id": "allenai/OLMo-2-0425-1B-Instruct", "revision": "48d788eca847d4d7548f375ad03d3c9312f6139e", "number_segmentation": "left_to_right_chunks_of_3"},
-    {"id": "meta-llama/Llama-3.2-1B-Instruct", "revision": "9213176726f574b556790deb65791e0c5aa438b6", "number_segmentation": "left_to_right_chunks_of_3"}
+    {"id": "Qwen/Qwen2.5-1.5B-Instruct", "revision": "989aa7980e4cf806f80c7fef2b1adb7bc71aa306", "number_segmentation": "single_digit", "cuda_dtype": "bfloat16"},
+    {"id": "HuggingFaceTB/SmolLM2-1.7B-Instruct", "revision": "31b70e2e869a7173562077fd711b654946d38674", "number_segmentation": "single_digit", "cuda_dtype": "bfloat16"},
+    {"id": "allenai/OLMo-2-0425-1B-Instruct", "revision": "48d788eca847d4d7548f375ad03d3c9312f6139e", "number_segmentation": "left_to_right_chunks_of_3", "cuda_dtype": "bfloat16"},
+    {"id": "meta-llama/Llama-3.2-1B-Instruct", "revision": "9213176726f574b556790deb65791e0c5aa438b6", "number_segmentation": "left_to_right_chunks_of_3", "cuda_dtype": "bfloat16"}
   ],
-  "note": "Fuente de verdad de los modelos de inferencia. La lista 'models' de environment.json queda congelada porque ese archivo está en los hashes de conditions_v1; editarlo invalidaría las 200 variantes. number_segmentation verificado con el tokenizer.json de cada revisión (2026-11-22): Qwen2.5 y SmolLM2 separan cada dígito; OLMo-2 y Llama-3.2 agrupan \\p{N}{1,3} de izquierda a derecha (12345 -> 123|45; 12,345 -> 12|,|345) y sus vocabularios contienen los 1.110 bloques de 1 a 3 dígitos. Llama-3.2 es de acceso restringido: aceptar la licencia de Meta en Hugging Face e iniciar sesión antes de descargar; su tokenizer.json y tokenizer_config.json coinciden con los git blob de la revisión (5cc5f00a…, 4ff488a1…). Pesos no descargados."
+  "note": "Fuente de verdad de los modelos de inferencia. La lista 'models' de environment.json queda congelada porque ese archivo está en los hashes de conditions_v1; editarlo invalidaría las 200 variantes. number_segmentation verificado con el tokenizer.json de cada revisión (2026-11-22): Qwen2.5 y SmolLM2 separan cada dígito; OLMo-2 y Llama-3.2 agrupan \\p{N}{1,3} de izquierda a derecha (12345 -> 123|45; 12,345 -> 12|,|345) y sus vocabularios contienen los 1.110 bloques de 1 a 3 dígitos. Llama-3.2 es de acceso restringido: aceptar la licencia de Meta en Hugging Face e iniciar sesión antes de descargar; su tokenizer.json y tokenizer_config.json coinciden con los git blob de la revisión (5cc5f00a…, 4ff488a1…). cuda_dtype = bfloat16 en los cuatro (plan v1.3, §10.1): los cuatro se publican en bfloat16; en float16 el preflight en RTX 3090 (2026-11-29) dio salidas degeneradas en Qwen2.5 (solo '!', NaN) y OLMo-2."
 }

@@ -1,6 +1,6 @@
 # Ejecutar el estudio en RunPod
 
-Plan: **2 pods RTX 4090** (Community Cloud). El pod 1 hace el preflight, el piloto y el conjunto A; el pod 2 hace el conjunto B. En cada pod, los cuatro modelos corren en paralelo. Estimación: ~6–9 h de estudio y ~5–6 USD.
+Plan: **2 pods RTX 3090** (Community Cloud, 0,22 USD/h; plan v1.3). Los cuatro modelos en `bfloat16`. El pod 1 hace el preflight, el piloto y el conjunto A; el pod 2 hace el conjunto B. En cada pod, los cuatro modelos corren en paralelo. Estimación: ~7–10 h de estudio y ~5–6 USD.
 
 Los scripts están en `scripts/runpod/`. No modifican ningún archivo bloqueado por hash.
 
@@ -24,9 +24,9 @@ Los scripts están en `scripts/runpod/`. No modifican ningún archivo bloqueado 
 | Opción | Valor |
 |---|---|
 | Cloud | Community Cloud, **On-Demand** (no *Spot*: puede interrumpirse) |
-| GPU | 1 × RTX 4090 (los dos pods con el mismo tipo) |
+| GPU | 1 × RTX 3090 (los dos pods con el mismo tipo) |
 | vCPU | ≥ 8 (cada proceso ocupa un núcleo) |
-| Plantilla | *RunPod PyTorch* (cualquier versión con CUDA ≥ 12.4; el entorno se instala aparte) |
+| Plantilla | *Runpod Pytorch 2.4.0* (`runpod/pytorch:2.4.0-py3.11-cuda12.4.1-devel-ubuntu22.04`); CUDA del host ≥ 12.6. El entorno se instala aparte |
 | Disco de contenedor | 30 GB |
 | Volumen (`/workspace`) | 50 GB: pesos, entorno y resultados. Sobrevive a parar el pod, **no** a borrarlo |
 | Variables de entorno | `HF_TOKEN = {{ RUNPOD_SECRET_HF_TOKEN }}` |
@@ -34,32 +34,34 @@ Los scripts están en `scripts/runpod/`. No modifican ningún archivo bloqueado 
 
 Al arrancar, *Connect* muestra «SSH over exposed TCP»: `ssh root@<IP> -p <PUERTO> -i ~/.ssh/id_ed25519_runpod`.
 
+**Si el pod no tiene IP pública** (muchos hosts de Community Cloud; *Connect* solo ofrece `ssh <pod>@ssh.runpod.io`): ese SSH es interactivo y no admite `rsync`. Entonces `push_data.sh` y `pull.sh` no sirven: en el pod, `rebuild_generated.sh` (tras el preflight) reconstruye `generated/v2` y lo verifica contra el registro; los resultados se traen con `runpodctl send <carpeta>` en el pod y `runpodctl receive <código>` en tu máquina.
+
 ## 3. Secuencia completa
 
 ```bash
 # --- Pod 1 -------------------------------------------------------------------
 # [pod 1]
 git clone -b forced-segmentation https://github.com/JuanBernal13/Proyecto-investigacion-nlp.git /workspace/repo
-bash /workspace/repo/scripts/runpod/setup_pod.sh          # ~15-20 min; avisa de que falta generated/v1
-# [tu máquina] (data/study/generated/v1 no está en git: contiene enunciados de prueba)
-bash scripts/runpod/push_data.sh <IP> <PUERTO>
+bash /workspace/repo/scripts/runpod/setup_pod.sh          # ~15-20 min; avisa de que falta generated/v2
+# [tu máquina] (data/study/generated/v2 no está en git: contiene enunciados de prueba)
+bash scripts/runpod/push_data.sh <IP> <PUERTO>        # sin IP pública: rebuild_generated.sh en el pod, tras preflight.sh
 # [pod 1]
-bash /workspace/repo/scripts/runpod/setup_pod.sh          # ahora verifica v1
+bash /workspace/repo/scripts/runpod/setup_pod.sh          # ahora verifica v2
 cd /workspace/repo
 bash scripts/runpod/preflight.sh                          # descarga pesos; los 4 deben decir pass
 bash scripts/runpod/launch.sh pilot                       # 674 generaciones, ~1 h
 bash scripts/runpod/status.sh                             # repetir hasta que los 4 estén parados y sin pendientes
 bash scripts/runpod/collect.sh pilot
 # [tu máquina]
-bash scripts/runpod/pull.sh <IP> <PUERTO>                 # trae results/preflight/ y experiments/v1/pilot/
+bash scripts/runpod/pull.sh <IP> <PUERTO>                 # trae results/preflight/ y experiments/v2/pilot/
 # >>> PARAR el pod 1 en la web de RunPod (no borrarlo) <<<
 
 # --- Sin GPU, en tu máquina ----------------------------------------------------
-git add results/preflight && git commit -m "GPU preflight (RTX 4090, RunPod)"
-python scripts/run_study.py evaluate --prepared v1 --set pilot --model <modelo>   # x4
+git add results/preflight && git commit -m "GPU preflight (RTX 3090, RunPod)"
+python scripts/run_study.py evaluate --prepared v2 --set pilot --model <modelo>   # x4
 # auditoría del piloto, cambios si hacen falta (antes de congelar), libro de códigos
-python scripts/freeze_protocol.py --check --prepared v1
-python scripts/freeze_protocol.py --freeze --prepared v1
+python scripts/freeze_protocol.py --check --prepared v2
+python scripts/freeze_protocol.py --freeze --prepared v2
 git add configs/protocol_lock.json && git commit -m "Freeze protocol v1" && git tag protocol-v1
 git push && git push origin protocol-v1
 
@@ -74,17 +76,17 @@ bash scripts/runpod/collect.sh A        # o B en el pod 2
 bash scripts/runpod/pull.sh <IP_pod1> <PUERTO_pod1>
 bash scripts/runpod/pull.sh <IP_pod2> <PUERTO_pod2>
 # >>> PARAR o BORRAR los pods solo después de comprobar que los datos están en tu máquina <<<
-python scripts/run_study.py evaluate --prepared v1 --set A --model <modelo>       # x4, y lo mismo con B
-python scripts/run_study.py analyze --prepared v1
+python scripts/run_study.py evaluate --prepared v2 --set A --model <modelo>       # x4, y lo mismo con B
+python scripts/run_study.py analyze --prepared v2
 ```
 
-En el pod 2 no hace falta el preflight: `git pull` trae los informes del pod 1 y la congelación. El pod 2 debe ser también RTX 4090.
+En el pod 2 no hace falta el preflight: `git pull` trae los informes del pod 1 y la congelación. El pod 2 debe ser también RTX 3090.
 
 ## 4. Cómo funciona el paralelismo
 
-`run_inference.py` permite una sola ejecución por copia del repositorio (bloqueo en `experiments/.inference.lock`). `launch.sh` crea una copia (git worktree, mismo commit) por ejecución en `/workspace/workers/<conjunto>/<modelo>/`, copia `generated/v1` y lanza cada ejecución en segundo plano con `setsid nohup`. Se puede cerrar la sesión SSH.
+`run_inference.py` permite una sola ejecución por copia del repositorio (bloqueo en `experiments/.inference.lock`). `launch.sh` crea una copia (git worktree, mismo commit) por ejecución en `/workspace/workers/<conjunto>/<modelo>/`, copia `generated/v2` y lanza cada ejecución en segundo plano con `setsid nohup`. Se puede cerrar la sesión SSH.
 
-`collect.sh` copia los resultados terminados a `/workspace/repo/experiments/v1/<conjunto>/<modelo>/`, la ruta que esperan `run_study.py evaluate` y `analyze`. Las bases solo guardan rutas relativas, así que se pueden mover.
+`collect.sh` copia los resultados terminados a `/workspace/repo/experiments/v2/<conjunto>/<modelo>/`, la ruta que esperan `run_study.py evaluate` y `analyze`. Las bases solo guardan rutas relativas, así que se pueden mover.
 
 ## 5. Problemas frecuentes
 
@@ -94,4 +96,5 @@ En el pod 2 no hace falta el preflight: `git pull` trae los informes del pod 1 y
 | `... está en otro commit` | La copia es de antes de `git pull`. Si no tiene resultados: `git -C /workspace/repo worktree remove --force <copia>` y relanzar |
 | Error de licencia o 401 con Llama | Falta `HF_TOKEN` o la cuenta no aceptó la licencia |
 | Al reanudar un pod parado no hay GPU libre | En Community Cloud la GPU puede estar ocupada. Esperar o crear otro pod (por eso se copian los resultados antes de parar) |
-| Preflight `switch_to_bfloat16` | No improvisar: cambiar `configs/models.json` invalida `prepared/v1`. Decidir en equipo (preparar `v2`) |
+| Preflight `switch_to_bfloat16` | Ya resuelto en v1.3: los cuatro modelos usan `bfloat16`. Si vuelve a salir, no improvisar: cambiar `configs/models.json` invalida el conjunto preparado |
+| Una salida del preflight es `!!!!…` hasta el límite | NaN en `float16` (Qwen2.5). El detector lo marca desde v1.3; con `bfloat16` no debería ocurrir |

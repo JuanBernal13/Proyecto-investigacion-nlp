@@ -10,4 +10,4 @@ SSH="ssh -p $PORT -i $KEY -o StrictHostKeyChecking=accept-new"
 mkdir -p results/preflight experiments
 rsync -av --ignore-existing -e "$SSH" "root@$HOST:/workspace/repo/results/preflight/" results/preflight/
 rsync -av --ignore-existing -e "$SSH" "root@$HOST:/workspace/repo/experiments/" experiments/
-echo "Hecho. Evaluar aquí: python scripts/run_study.py evaluate --prepared v1 --set <conjunto> --model <modelo>"
+echo "Hecho. Evaluar aquí: python scripts/run_study.py evaluate --prepared v2 --set <conjunto> --model <modelo>"

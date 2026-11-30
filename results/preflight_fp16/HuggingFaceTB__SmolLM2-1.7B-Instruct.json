@@ -1,0 +1,123 @@
+{
+  "schema_version": 1,
+  "timestamp_utc": "2026-11-29T23:49:11.693742+00:00",
+  "model": {
+    "id": "HuggingFaceTB/SmolLM2-1.7B-Instruct",
+    "revision": "31b70e2e869a7173562077fd711b654946d38674",
+    "number_segmentation": "single_digit"
+  },
+  "counts_for_freeze": true,
+  "device": "cuda",
+  "dtype": "torch.float16",
+  "gpu": "NVIDIA GeForce RTX 3090",
+  "gpu_total_memory": 25296044032,
+  "torch": "2.6.0+cu126",
+  "cuda_runtime": "12.6",
+  "verdict": "pass",
+  "tasks": 8,
+  "deterministic": 8,
+  "degenerate": 0,
+  "final_tag_rate": 1.0,
+  "token_limit_hits": 0,
+  "mean_seconds_per_task": 0.2632360430434346,
+  "mean_tokens_per_second": 47.3220725070944,
+  "max_peak_cuda_gb": 3.493009408,
+  "rows": [
+    {
+      "variant_id": "GSM8K-train-00628:O",
+      "identical": true,
+      "degenerate": false,
+      "has_final": true,
+      "output_tokens": 9,
+      "reached_token_limit": false,
+      "seconds": 0.5412116032093763,
+      "tokens_per_second": 16.62935522193194,
+      "peak_cuda_allocated_bytes": 3465948672,
+      "text_head": "<final> 9 </final>"
+    },
+    {
+      "variant_id": "GSM8K-train-02269:O",
+      "identical": true,
+      "degenerate": false,
+      "has_final": true,
+      "output_tokens": 11,
+      "reached_token_limit": false,
+      "seconds": 0.22062316490337253,
+      "tokens_per_second": 49.85877165173352,
+      "peak_cuda_allocated_bytes": 3493009408,
+      "text_head": "<final> 120</final>"
+    },
+    {
+      "variant_id": "GSM8K-train-02369:O",
+      "identical": true,
+      "degenerate": false,
+      "has_final": true,
+      "output_tokens": 15,
+      "reached_token_limit": false,
+      "seconds": 0.28231546888127923,
+      "tokens_per_second": 53.132051387194366,
+      "peak_cuda_allocated_bytes": 3471846912,
+      "text_head": "<final> $1000.00 </final>"
+    },
+    {
+      "variant_id": "GSM8K-train-02756:O",
+      "identical": true,
+      "degenerate": false,
+      "has_final": true,
+      "output_tokens": 10,
+      "reached_token_limit": false,
+      "seconds": 0.18928966391831636,
+      "tokens_per_second": 52.82908634839814,
+      "peak_cuda_allocated_bytes": 3478775808,
+      "text_head": "<final> 34</final>"
+    },
+    {
+      "variant_id": "GSM8K-train-05000:O",
+      "identical": true,
+      "degenerate": false,
+      "has_final": true,
+      "output_tokens": 13,
+      "reached_token_limit": false,
+      "seconds": 0.2440765998326242,
+      "tokens_per_second": 53.261967795826244,
+      "peak_cuda_allocated_bytes": 3479980032,
+      "text_head": "<final> $13.50 </final>"
+    },
+    {
+      "variant_id": "GSM8K-train-06609:O",
+      "identical": true,
+      "degenerate": false,
+      "has_final": true,
+      "output_tokens": 10,
+      "reached_token_limit": false,
+      "seconds": 0.1951695689931512,
+      "tokens_per_second": 51.23749594564568,
+      "peak_cuda_allocated_bytes": 3463981056,
+      "text_head": "<final> 12</final>"
+    },
+    {
+      "variant_id": "GSM8K-train-06649:O",
+      "identical": true,
+      "degenerate": false,
+      "has_final": true,
+      "output_tokens": 13,
+      "reached_token_limit": false,
+      "seconds": 0.2566369539126754,
+      "tokens_per_second": 50.65521469843913,
+      "peak_cuda_allocated_bytes": 3469958656,
+      "text_head": "<final> 13400 </final>"
+    },
+    {
+      "variant_id": "MATH-train-04775:O",
+      "identical": true,
+      "degenerate": false,
+      "has_final": true,
+      "output_tokens": 9,
+      "reached_token_limit": false,
+      "seconds": 0.17656532069668174,
+      "tokens_per_second": 50.97263700758617,
+      "peak_cuda_allocated_bytes": 3463736320,
+      "text_head": "<final> 2</final>"
+    }
+  ]
+}

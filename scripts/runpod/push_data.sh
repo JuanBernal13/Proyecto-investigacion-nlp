@@ -4,7 +4,7 @@
 #   bash scripts/runpod/push_data.sh <IP> <PUERTO> [clave_ssh]
 set -euo pipefail
 HOST=${1:?uso: push_data.sh <IP> <PUERTO> [clave_ssh]}; PORT=${2:?falta el puerto}; KEY=${3:-$HOME/.ssh/id_ed25519_runpod}
-PREPARED=${PREPARED:-v1}
+PREPARED=${PREPARED:-v2}
 cd "$(dirname "$0")/../.."
 [ -d "data/study/generated/$PREPARED" ] || { echo "No existe data/study/generated/$PREPARED en esta máquina" >&2; exit 1; }
 SSH="ssh -p $PORT -i $KEY -o StrictHostKeyChecking=accept-new"

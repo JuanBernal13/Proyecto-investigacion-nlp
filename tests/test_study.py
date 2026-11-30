@@ -245,6 +245,9 @@ def test_preflight_verdicts() -> None:
     assert good['verdict'] == 'pass' and good['deterministic'] == 4 and good['final_tag_rate'] == 1
     loop = ' '.join(['the same words again'] * 30)
     assert gpu.preflight(tasks, Backend([loop]))['verdict'] == 'switch_to_bfloat16'
+    # Qwen2.5 en float16 (RTX 3090, 2026-11-29): 1.024 tokens de '!' sin espacios.
+    assert gpu.preflight(tasks, Backend(['!' * 1024]))['verdict'] == 'switch_to_bfloat16'
+    assert not gpu.degenerate('Total: 1000000 + 2000000 = 3000000. <final>3000000</final>')
     assert gpu.preflight(tasks, Backend([''], dtype='torch.bfloat16'))['verdict'] == 'investigate'
     assert gpu.preflight(tasks, Backend(['<final>1</final>'], vary=True))['deterministic'] == 0
 
