@@ -1,0 +1,28 @@
+{
+  // Este proyecto compila el informe con LuaLaTeX (igual que el PDF publicado).
+  // Sobrescribe la receta global de LaTeX Workshop, que usa pdfLaTeX (-pdf).
+  "latex-workshop.latex.tools": [
+    {
+      "name": "latexmk-lualatex",
+      "command": "/Library/TeX/texbin/latexmk",
+      "args": [
+        "-lualatex",
+        "-synctex=1",
+        "-interaction=nonstopmode",
+        "-file-line-error",
+        "-outdir=%OUTDIR%",
+        "%DOC%"
+      ],
+      "env": {
+        "PATH": "/Library/TeX/texbin:/usr/bin:/bin"
+      }
+    }
+  ],
+  "latex-workshop.latex.recipes": [
+    {
+      "name": "latexmk (LuaLaTeX)",
+      "tools": ["latexmk-lualatex"]
+    }
+  ],
+  "latex-workshop.latex.autoBuild.run": "onFileChange"
+}

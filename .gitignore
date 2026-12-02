@@ -11,3 +11,5 @@ data/study/generated/
 experiments/
 results/study/
 data/study/prepared/dryrun*
+.ipynb_checkpoints/
+.DS_Store

@@ -2,7 +2,135 @@
 
 Investigación sobre cómo la presentación de problemas matemáticos, su tokenización y el desempeño de modelos de lenguaje con pesos congelados se relacionan.
 
-**Estado (2026-11-23):** todo el código del estudio está implementado y probado: muestras, revisión humana asistida, preparación de condiciones, segmentación forzada, inferencia, evaluación, análisis preregistrado validado con simulación, comprobaciones en GPU y congelación del protocolo. **Falta trabajo humano y de GPU, no código:** revisar 2.035 problemas, comprobar los modelos en GPU, ejecutar el piloto, congelar y lanzar ~20.800 generaciones. **No existe ninguna respuesta de los modelos del estudio ni métricas de exactitud.** El reparto del trabajo pendiente entre tres personas está en [`GUIA_DEL_EQUIPO.md`](GUIA_DEL_EQUIPO.md); el diseño completo, en [`docs/plan_de_analisis.md`](docs/plan_de_analisis.md) (v1.2, sin congelar).
+**Estado (2026-12-01):** estudio completo. Protocolo congelado el 2026-11-30 (`configs/protocol_lock.json`, etiqueta `protocol-v1`); 20.912 generaciones en GPU sin fallos; análisis confirmatorio en `results/analysis_v2/`, interpretación en [`docs/resultados_v2.md`](docs/resultados_v2.md) y artículo en `informe/informe.pdf`. Para reproducir los resultados, ver [Entrega final](#entrega-final-cómo-reproducir-los-resultados). El diseño completo está en [`docs/plan_de_analisis.md`](docs/plan_de_analisis.md).
+
+## Entrega final: cómo reproducir los resultados
+
+**Integrantes:** David Alfonso Pérez Rojas (202316091), Juan Andrés Bernal Gil (202110848) y Nicolás De La Hoz (201729392), Universidad de los Andes.
+
+| Entregable | Dónde |
+|---|---|
+| Notebook ejecutado | [`notebooks/segmentacion_numerica.ipynb`](notebooks/segmentacion_numerica.ipynb) |
+| Artículo (PDF, plantilla ACM) | `informe/informe.pdf`; fuente LaTeX en `docs/informe_fuente/` |
+| Paquete de datos (.zip) | **[ENLACE PENDIENTE: Google Drive, acceso público o compartido con el profesor]** |
+| Video de la presentación (YouTube) | **[ENLACE PENDIENTE]** |
+| Diapositivas (PDF) | **[PENDIENTE]** |
+
+### Excepción: la inferencia se ejecutó en una GPU externa
+
+El equipo no tiene GPU local. La comprobación previa de los modelos, el piloto y las 20.912 generaciones del estudio se ejecutaron en **RunPod, 1 × NVIDIA GeForce RTX 3090 (24 GB), Linux, Python 3.11.10, PyTorch 2.6.0+cu126, `bfloat16`**, con los scripts de este repositorio (procedimiento en [`docs/runpod.md`](docs/runpod.md)). Las bases SQLite resultantes (`experiments/v2/`) van en el paquete de datos.
+
+El notebook está ejecutado de principio a fin en CPU. Con `EJECUTAR_INFERENCIA = False` (valor entregado) **no genera texto**: lee esas bases en solo lectura y muestra su procedencia (GPU, versiones, fechas, hashes). Todo lo demás lo recalcula y lo compara con los archivos del artículo: hashes de las fuentes, reconstrucción de muestras y condiciones, re-evaluación de las respuestas, análisis confirmatorio y exploratorio, y figuras. Termina con 17 comprobaciones de reproducibilidad, todas superadas. Con una GPU CUDA y el código de `protocol-v1` (ver la nota siguiente), `EJECUTAR_INFERENCIA = True` relanza la inferencia con el mismo orquestador.
+
+### Nota: docstrings añadidos al final (los hashes del código cambiaron)
+
+Los docstrings de las funciones y clases de `src/`, `scripts/`, `exploratory/` y `generar_piloto_40.py` se añadieron el 2026-12-01, **después** de ejecutar y analizar el estudio, para cumplir la guía de documentación de la entrega. El experimento no se ejecutó desde el notebook, sino con los scripts del repositorio en su versión congelada (etiqueta `protocol-v1`, commit `0ac58d2`).
+
+Añadir docstrings cambia el SHA-256 de los archivos. Por eso el código actual ya no coincide con `configs/protocol_lock.json` ni con los hashes de código de los manifiestos (muestras, conjuntos preparados, condiciones, tokenización, bases de inferencia y análisis). Esos registros no se reescribieron: documentan la versión con la que se corrió el experimento. En consecuencia:
+
+- `python exploratory/docstrings_post_congelacion.py --verificar` demuestra que solo cambiaron docstrings. Compara el AST sin docstrings de cada archivo con el de `protocol-v1` (huellas en `docs/docstrings_post_congelacion.json`) y exige que los demás archivos bloqueados sigan idénticos byte a byte. El notebook hace esta comprobación en la sección 0.1.
+- Las comprobaciones que comparan hashes de código fallan con la versión actual: `select_samples.py --verify-dir`, `prepare_study.py --verify`, `prepare_conditions_v2.py --verify-dir`, `measure_tokenization.py --verify-dir`, `run_inference.py --check` y 18 de las pruebas de `tests/` (las demás pasan). En la versión congelada pasan todas. El notebook verifica muestras y conjuntos con funciones equivalentes que omiten solo los hashes de los `.py`.
+- **Relanzar la inferencia requiere el código congelado** (`git checkout protocol-v1`): `run_inference.py` se niega a ejecutar si el SHA-256 de su código no coincide con los manifiestos.
+
+No se entrena ni se ajusta ningún modelo: se usan modelos preentrenados de Hugging Face en revisiones (commits) fijadas en `configs/models.json`, así que no hay pesos propios que compartir.
+
+### Estructura de carpetas
+
+```text
+notebooks/          notebook principal, ejecutado: carga, preprocesamiento, modelado, evaluación y análisis
+configs/            configuración de modelos, inferencia, evaluación, análisis, estudio y bloqueo del protocolo
+src/                transformaciones, segmentación forzada, inferencia, evaluación, análisis y estudio (congelado)
+scripts/            comandos del pipeline (congelados); scripts/runpod/: ejecución en la GPU externa
+exploratory/        análisis exploratorios, figuras y verificación de los docstrings añadidos (fuera del protocolo congelado)
+fuentes/            GSM8K y MATH de entrenamiento (en git)
+fuentes_test/       GSM8K test y MATH-500 (paquete de datos o scripts/fetch_sources.py; fuera de git)
+salida/             piloto de 40 problemas (data/processed/: su revisión, variantes y tokenización)
+data/study/         muestras, revisiones humanas y registro preparado; generated/ (paquete de datos): variantes, referencias y tokenización
+experiments/v2/     bases de inferencia producidas en la GPU (paquete de datos)
+results/            analysis_v2/ (confirmatorio), exploratory_v2/, preflight/, validación; study/v2/ (paquete de datos): evaluaciones
+docs/               plan de análisis, resultados, figuras, guía de RunPod y fuente LaTeX del artículo
+informe/            artículo en PDF
+tests/              pruebas unitarias y de integración
+```
+
+### Instalación y ejecución
+
+Requiere Python 3.11. El notebook corre en CPU (macOS, Linux o Windows).
+
+```bash
+git clone https://github.com/JuanBernal13/Proyecto-investigacion-nlp.git
+cd Proyecto-investigacion-nlp
+# Descomprimir el paquete de datos en la raíz: crea fuentes_test/, data/study/generated/, experiments/v2/ y results/study/v2/
+unzip datos_segmentacion_numerica.zip -d .
+python3.11 -m venv .venv
+source .venv/bin/activate                  # Windows: .venv\Scripts\activate
+pip install -r requirements-notebook.txt   # en Linux, solo CPU: añadir --extra-index-url https://download.pytorch.org/whl/cpu
+```
+
+Tokenizadores: la verificación de la preparación (`VERIFICAR_PREPARACION = True`, sección 2.3) reconstruye los conjuntos con los cuatro tokenizadores y los lee de la caché local de Hugging Face. Llama-3.2 es de acceso restringido: aceptar la licencia en https://huggingface.co/meta-llama/Llama-3.2-1B-Instruct, ejecutar `hf auth login` y descargar los cuatro (solo los tokenizadores, pocos MB):
+
+```bash
+python -c "import json; from transformers import AutoTokenizer; [AutoTokenizer.from_pretrained(m['id'], revision=m['revision']) for m in json.load(open('configs/models.json'))['models']]"
+```
+
+Sin acceso a Llama-3.2, poner `VERIFICAR_PREPARACION = False` en la primera celda de código: es la única comprobación que lo necesita.
+
+Ejecutar el notebook (abrirlo y «Run All», o sin interfaz):
+
+```bash
+jupyter lab notebooks/segmentacion_numerica.ipynb
+# o bien
+jupyter nbconvert --to notebook --execute --inplace notebooks/segmentacion_numerica.ipynb
+```
+
+Todas las rutas son relativas a la raíz del repositorio; el notebook la localiza solo.
+
+### Orden de ejecución
+
+Hay un único notebook y es el último paso. El pipeline completo que lo precede, por si se quiere regenerar algo desde cero:
+
+| # | Paso | Comando | Dónde |
+|---|---|---|---|
+| 1 | Descargar los conjuntos de prueba (verifica SHA-256) | `python scripts/fetch_sources.py` | CPU |
+| 2 | Filtrado y muestreo | `python scripts/select_samples.py` → `data/study/samples_v1/` | CPU |
+| 3 | Revisión humana | `python scripts/review_tool.py review --reviewer R1` (R2, R3) | manual |
+| 4 | Conjuntos preparados y tokenización | `python scripts/prepare_study.py --name v2`; `python scripts/run_study.py tokenization --prepared v2` | CPU |
+| 5 | Comprobación previa, piloto, congelación e inferencia | `scripts/gpu_preflight.py`, `scripts/freeze_protocol.py`, `scripts/run_study.py infer` (ver `docs/runpod.md`) | **GPU** |
+| 6 | Evaluación y análisis confirmatorio | `python scripts/run_study.py evaluate ...`; `python scripts/run_study.py analyze --prepared v2` | CPU |
+| 7 | Exploratorios y figuras | `python exploratory/analisis_v2.py`; `python exploratory/figuras_v2.py` | CPU |
+| 8 | **Notebook**: verifica y reproduce 1–7, salvo la inferencia | `notebooks/segmentacion_numerica.ipynb` | CPU |
+
+### Hardware y tiempos
+
+| Etapa | Hardware | Tiempo aproximado |
+|---|---|---|
+| Notebook completo | Apple Silicon (arm64, 14 núcleos), solo CPU | 3–4 min |
+| Re-evaluación de todas las respuestas de MATH (opcional, `REEVALUAR_MATH_COMPLETO = True`) | CPU | +20 min |
+| Comprobación previa de los 4 modelos (10 problemas × 2 pasadas cada uno) | RunPod, 1 × RTX 3090 (24 GB) | pocos minutos por modelo, más la descarga de los pesos (~12 GB) |
+| Piloto (674 generaciones) | RunPod, 1 × RTX 3090 | 21 min |
+| Estudio A + B (20.912 generaciones) | RunPod, 1 × RTX 3090, 4 procesos en paralelo | 12,6 h de reloj (33,2 h sumando los 4 procesos) |
+
+### Datos: fuentes, licencias y transformaciones
+
+| Conjunto | Problemas | Fuente original | Licencia |
+|---|---:|---|---|
+| GSM8K train / test | 7.473 / 1.319 | Cobbe et al. (2021), https://github.com/openai/grade-school-math | MIT |
+| MATH train (partición de PRM800K) | 12.000 | Hendrycks et al. (2021); Lightman et al. (2023), https://github.com/openai/prm800k | MIT |
+| MATH-500 (test) | 500 | Lightman et al. (2023), https://github.com/openai/prm800k | MIT |
+
+Los conjuntos de prueba y todo lo que contiene sus enunciados o salidas sobre ellos no se versiona (el repositorio es público): va en el paquete de datos. Contenido del paquete y script que produce cada parte:
+
+| Contenido | Tipo | Script que lo genera |
+|---|---|---|
+| `fuentes/`, `fuentes_test/` | originales | descargados de las fuentes fijadas por SHA-256 (`scripts/fetch_sources.py`) |
+| `salida/`, `data/processed/` | piloto procesado | `generar_piloto_40.py`, `scripts/prepare_pilot_conditions.py`, `scripts/prepare_conditions_v2.py`, `scripts/measure_tokenization.py` |
+| `data/study/samples_v1/` | muestras | `scripts/select_samples.py` |
+| `data/study/reviews/` | anotación humana | `scripts/review_tool.py` |
+| `data/study/prepared/v2.json`, `data/study/generated/v2/` | conjuntos procesados, referencias y tokenización | `scripts/prepare_study.py`, `scripts/run_study.py tokenization` |
+| `experiments/v2/` | salidas de los modelos | `scripts/run_study.py infer` (GPU) |
+| `results/study/v2/`, `results/analysis_v2/`, `results/exploratory_v2/` | evaluaciones y análisis | `scripts/run_study.py evaluate` / `analyze`, `exploratory/analisis_v2.py` |
+
+Para armar el paquete desde una copia con todos los datos: `zip -r datos_segmentacion_numerica.zip fuentes fuentes_test salida data experiments/v2 results` (~240 MB sin comprimir).
 
 ## Objetivo
 
@@ -149,16 +277,9 @@ Inferencia y evaluación usan diarios SQLite separados, escritura incremental y 
 - `results/analysis_validation_v1/`: validación del análisis con simulación (superada).
 - `tests/`: 260 pruebas.
 
-## Qué falta
+## Pasos del estudio
 
-Solo trabajo humano y ejecuciones; el detalle, el orden y el reparto entre tres personas están en [`GUIA_DEL_EQUIPO.md`](GUIA_DEL_EQUIPO.md):
-
-1. Revisión humana de 2.035 problemas (`scripts/review_tool.py`), incluida la auditoría de los 50 casos de desarrollo y la adjudicación de `GSM8K-train-03515`.
-2. Preparar los conjuntos finales (`scripts/prepare_study.py --name v2`).
-3. Comprobación en GPU de los cuatro modelos (`scripts/gpu_preflight.py`) y ejecución y auditoría del piloto.
-4. Congelar el protocolo (`scripts/freeze_protocol.py`) y etiquetar `protocol-v1`.
-5. Ejecutar y evaluar los conjuntos A y B (`scripts/run_study.py`): ~20.800 generaciones.
-6. Análisis (`scripts/run_study.py analyze`), libro de códigos de tipos de error e informe.
+Completados (detalle y reparto original en [`GUIA_DEL_EQUIPO.md`](GUIA_DEL_EQUIPO.md)): revisión humana de 2.035 problemas, conjuntos preparados `v2`, comprobación previa y piloto en GPU, congelación (`protocol-v1`, 2026-11-30), ejecución y evaluación de A y B (20.912 generaciones) y análisis confirmatorio. Pendientes exploratorios: libro de códigos de tipos de error y comprobación de contaminación de OLMo-2.
 
 ## Cómo ejecutar
 
@@ -172,7 +293,7 @@ pip install -r requirements.lock.txt
 pip check
 ```
 
-Comprobaciones que no descargan modelos ni generan respuestas del estudio:
+Comprobaciones que no descargan modelos ni generan respuestas del estudio. Varias comparan hashes de código y solo pasan con la versión congelada (`git checkout protocol-v1`); ver [la nota sobre los docstrings](#nota-docstrings-añadidos-al-final-los-hashes-del-código-cambiaron):
 
 ```bash
 python scripts/diagnose.py
@@ -206,28 +327,12 @@ Cada modelo usa su propio directorio. Llama-3.2 es de acceso restringido: acepta
 
 **No ejecutar `generar_piloto_40.py` sobre la muestra existente:** puede sobrescribirla.
 
-## Estructura
-
-```text
-configs/        configuración de entorno, modelos, revisión, transformaciones, inferencia y evaluación
-fuentes/        datos públicos de desarrollo (entrenamiento)
-fuentes_test/   conjuntos de prueba descargados (ignorado por git)
-salida/         piloto original, con referencias separadas
-data/processed/ piloto: anotaciones, variantes y métricas
-data/study/     estudio: muestras, revisiones, registros preparados (generated/ ignorado por git)
-src/            transformaciones, segmentación forzada, inferencia, verificación y análisis
-results/        informes: validación del análisis, comprobaciones de GPU, análisis (study/ ignorado)
-experiments/    bases de inferencia (ignorado por git)
-scripts/        comandos ejecutables
-tests/          pruebas unitarias y de integración
-```
-
 ## Límites
 
 - El diseño no aísla el tokenizador de la familiaridad de la notación.
 - El piloto está enriquecido en números largos; no permite estimar exactitud poblacional sin ponderación.
 - MATH aporta poco a H1 y H2: tras la revisión con borradores, solo ~8 problemas de MATH-500 son elegibles para S_R2L; la muestra B depende sobre todo de problemas de entrenamiento (análisis de sensibilidad solo con prueba en el plan, §6.5).
 - El verificador no cubre toda la sintaxis MATH ni prueba todos los pasos de una solución.
-- No hay tablas de exactitud, intervalos ni conclusiones empíricas. Una diferencia no significativa no demuestra equivalencia.
+- Los resultados y su interpretación están en [`docs/resultados_v2.md`](docs/resultados_v2.md) y en el artículo. Una diferencia no significativa no demuestra equivalencia.
 
 Los artefactos incluyen hashes de datos y componentes. `.gitattributes` preserva los bytes originales para no invalidar esos controles.
