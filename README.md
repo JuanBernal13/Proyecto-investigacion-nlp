@@ -13,8 +13,8 @@ Investigación sobre cómo la presentación de problemas matemáticos, su tokeni
 | Notebook ejecutado | [`notebooks/segmentacion_numerica.ipynb`](notebooks/segmentacion_numerica.ipynb) |
 | Artículo (PDF, plantilla ACM) | `informe/informe.pdf`; fuente LaTeX en `docs/informe_fuente/` |
 | Paquete de datos (.zip) | **[ENLACE PENDIENTE: Google Drive, acceso público o compartido con el profesor]** |
-| Video de la presentación (YouTube) | **[ENLACE PENDIENTE]** |
-| Diapositivas (PDF) | **[PENDIENTE]** |
+| Video de la presentación (YouTube) | [youtu.be/HqVsXB2IdTE](https://youtu.be/HqVsXB2IdTE) |
+| Diapositivas | [Google Slides](https://docs.google.com/presentation/d/1XpzxDeAenxwElqIWXtWE2zNZDeBnt-5zWrStbXcxLAQ/edit?slide=id.p1#slide=id.p1) |
 
 ### Excepción: la inferencia se ejecutó en una GPU externa
 
