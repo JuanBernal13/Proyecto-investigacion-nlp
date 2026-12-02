@@ -306,7 +306,7 @@ El código de análisis se validó con datos simulados antes de generar respuest
 
 \subsection{Integridad de la ejecución}
 
-El protocolo se congeló el 30 de noviembre de 2026 a las 02:08:45 UTC, antes de las ocho ejecuciones de las muestras $A$ y $B$. El protocolo no se modificó después de la congelación. Las ejecuciones se completaron entre las 02:09:22 y las 07:03:56 UTC, todas con \texttt{bfloat16}, una RTX 3090 y PyTorch 2.6.0. Se completaron las 20.912 respuestas previstas: 7.600 de la muestra $A$ (1.900 por modelo) y 13.312 de la muestra $B$ (2.496 por control y 4.160 por modelo de bloques). No hubo fallos de generación ni ejecuciones incompletas, y ningún prompt desbordó el contexto. Los 29 problemas que están en $A$ y en $B$ se generaron dos veces en $O$, $B$ y $N$: las 348 respuestas repetidas recibieron la misma clasificación.
+El protocolo se congeló el 30 de noviembre de 2026 a las 02:08:45 UTC, antes de las ocho ejecuciones de las muestras $A$ y $B$. El protocolo no se modificó después de la congelación. Las ejecuciones empezaron entre las 02:09:22 y las 07:03:56 UTC (cada modelo corrió $A$ y después $B$, los cuatro en paralelo sobre la misma RTX 3090) y la última terminó a las 14:44:55 UTC, 12,6 horas después de la primera; todas usaron \texttt{bfloat16} y PyTorch 2.6.0. Se completaron las 20.912 respuestas previstas: 7.600 de la muestra $A$ (1.900 por modelo) y 13.312 de la muestra $B$ (2.496 por control y 4.160 por modelo de bloques). No hubo fallos de generación ni ejecuciones incompletas, y ningún prompt desbordó el contexto. Los 29 problemas que están en $A$ y en $B$ se generaron dos veces en $O$, $B$ y $N$: las 348 respuestas repetidas recibieron la misma clasificación.
 
 \section{Resultados}
 \label{sec:resultados}
@@ -348,7 +348,7 @@ La hipótesis H1 predecía que $\sr$ mejoraría la exactitud de los modelos de b
 
 
 
-La Tabla~\ref{tab:hipotesis} resume los contrastes. La sensibilidad sin indeterminadas deja H1 en $-4{,}4$ pp $[-6{,}7;-2{,}1]$. Con reglas de formato estrictas, el efecto se reduce a $-2{,}0$ pp $[-3{,}7;-0{,}2]$; el signo negativo persiste y el IC del 90\,\% queda dentro de $\pm 5$ pp. En los 95 problemas de prueba, el efecto es $+1{,}6$ pp $[-4{,}2;+7{,}4]$, demasiado impreciso para confirmar o descartar un efecto de unos 4 pp. La interacción brazo $\times$ origen es $-6{,}3$ pp $[-12{,}8;-0{,}2]$ sin corrección: el perjuicio se concentra en entrenamiento ($-4{,}7$ pp $[-6{,}9;-2{,}7]$).
+La Tabla~\ref{tab:hipotesis} resume los contrastes. La sensibilidad sin indeterminadas deja H1 en $-4{,}4$ pp $[-6{,}7;-2{,}1]$. Con reglas de formato estrictas, el efecto se reduce a $-2{,}0$ pp $[-3{,}7;-0{,}2]$; el signo negativo persiste y el IC del 90\,\% queda dentro de $\pm 5$ pp. En los 95 problemas de prueba, el efecto es $+1{,}6$ pp $[-4{,}2;+7{,}4]$, demasiado impreciso para confirmar o descartar un efecto de unos 4 pp. La interacción brazo $\times$ origen es $-6{,}3$ pp $[-12{,}8;-0{,}2]$ sin corrección: el perjuicio se concentra en entrenamiento ($-4{,}7$ pp $[-6{,}9;-2{,}7]$). La Figura~\ref{fig:h1robustez} reúne estas variantes. Todos los intervalos quedan por debajo de cero salvo el de los 95 problemas de prueba, y solo la barra gruesa del formato estricto cabe entera en la banda de $\pm 5$ pp.
 
 
 
@@ -358,7 +358,9 @@ H2 comparaba el efecto de $N$ frente a $B$ en los modelos de bloques y en los co
 
 La regla preregistrada no permite concluir. Una interacción positiva y significativa habría apoyado la segmentación; una interacción equivalente a cero, con efecto de $N$ en ambas familias, habría apoyado el formato. El resultado observado es negativo y significativo, y $N$ no afecta a los controles, así que cae en el tercer caso: no concluyente. Además, la sensibilidad con formato estricto reduce la interacción a $-1{,}4$ pp $[-3{,}7;+1{,}0]$, equivalente a cero, y la OR a $0{,}95$ $[0{,}60;1{,}50]$. El resultado depende de cómo se evalúa el formato de la respuesta.
 
-La alerta de calidad se activó en Qwen2.5: la tasa de indeterminadas sube de 16,7\,\% en $B$ a 22,0\,\% en $N$, un aumento de 5,3 pp que supera el umbral de alerta de 5 pp. Con formato estricto, el efecto de $N$ frente a $B$ se mantiene en OLMo-2 ($-3{,}9$ pp; McNemar $p=0{,}012$), mientras que en Llama-3.2 pasa a $+0{,}1$ pp y en Qwen2.5 a $-0{,}4$ pp.
+La alerta de calidad se activó en Qwen2.5: la tasa de indeterminadas sube de 16,7\,\% en $B$ a 22,0\,\% en $N$, un aumento de 5,3 pp que supera el umbral de alerta de 5 pp. Con formato estricto, el efecto de $N$ frente a $B$ se mantiene en OLMo-2 ($-3{,}8$ pp; McNemar $p=0{,}012$), mientras que en Llama-3.2 pasa a $+0{,}1$ pp y en Qwen2.5 a $-0{,}4$ pp.
+
+La Figura~\ref{fig:h2} descompone la interacción por modelo. Los intervalos de los controles caben enteros en la banda de $\pm 5$ pp y rodean el cero; los de los modelos de bloques se desplazan a la izquierda. Con formato estricto (rombos), Llama-3.2 vuelve a cero y OLMo-2 apenas cambia, de modo que la barra gruesa de la interacción entra en la banda. El cambio de la interacción viene sobre todo de Llama-3.2 y, en menor medida, de Qwen2.5; el perjuicio de las comas en OLMo-2 persiste, pero con peso de un medio no basta para sacar la interacción de la banda.
 
 \begin{figure}[!b]
 \centering
@@ -403,6 +405,111 @@ La alerta de calidad se activó en Qwen2.5: la tasa de indeterminadas sube de 16
 \label{fig:efectos}
 \end{figure}
 
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[x=0.18cm,y=0.50cm,font=\scriptsize]
+% banda de equivalencia de +-5 pp
+\fill[gray!12] (-5,1.7) rectangle (5,7.6);
+\draw[gray!60] (0,1.7) -- (0,7.7);
+% H1 con cada codificación de la respuesta
+\node[anchor=east,font=\scriptsize\bfseries] at (-15.8,7.8) {Codificación};
+\draw[-{Latex[length=1.2mm]},gray!60!black] (4.5,7.8) -- (9.5,7.8);
+\node[anchor=south,font=\tiny,text=gray!60!black] at (7.0,7.8) {previsto por H1};
+\node[anchor=east] at (-15.8,7.1) {Primaria (indet.\ $=0$)};
+\draw[line width=0.5pt] (-6.01,7.1) -- (-2.10,7.1);
+\draw[line width=2pt] (-5.71,7.1) -- (-2.40,7.1);
+\fill (-4.03,7.1) circle (1.8pt);
+\node[anchor=east] at (-15.8,6.4) {Sin indeterminadas};
+\draw[line width=0.5pt] (-6.73,6.4) -- (-2.09,6.4);
+\draw[line width=2pt] (-6.37,6.4) -- (-2.42,6.4);
+\fill (-4.40,6.4) circle (1.8pt);
+\node[anchor=east] at (-15.8,5.7) {Formato estricto};
+\draw[line width=0.5pt] (-3.67,5.7) -- (-0.24,5.7);
+\draw[line width=2pt] (-3.43,5.7) -- (-0.48,5.7);
+\fill (-1.98,5.7) circle (1.8pt);
+% H1 por origen del problema y su diferencia
+\node[anchor=east,font=\scriptsize\bfseries] at (-15.8,4.6) {Origen};
+\node[anchor=east] at (-15.8,3.9) {Entrenamiento (737)};
+\draw[line width=0.8pt] (-6.85,3.9) -- (-2.71,3.9);
+\draw[fill=white] (-4.75,3.9) circle (1.5pt);
+\node[anchor=east] at (-15.8,3.2) {Prueba (95)};
+\draw[line width=0.8pt] (-4.21,3.2) -- (7.37,3.2);
+\draw[fill=white] (1.58,3.2) circle (1.5pt);
+\node[anchor=east] at (-15.8,2.5) {Entrenamiento $-$ prueba};
+\draw[line width=0.5pt] (-12.77,2.5) -- (-0.17,2.5);
+\draw[line width=2pt] (-11.65,2.5) -- (-1.07,2.5);
+\fill (-6.33,2.5) circle (1.8pt);
+% eje
+\draw[gray!60] (-15,1.7) -- (10,1.7);
+\foreach \x in {-15,-10,-5,0,5,10} {
+  \draw[gray!60] (\x,1.7) -- (\x,1.45);
+  \node[below] at (\x,1.35) {\x};
+}
+\node[anchor=north] at (-2.5,0.95) {Efecto de $\sr-O$ o diferencia de efectos (pp)};
+\node[anchor=south,font=\tiny] at (0,7.75) {$\pm5$ pp};
+\end{tikzpicture}
+\caption{Robustez de H1. Arriba, el efecto agrupado de $\sr-O$ con la codificación primaria, sin indeterminadas y con formato estricto. Abajo, el efecto en los problemas de entrenamiento y de prueba de la muestra $B$, y su diferencia. Puntos huecos: efecto con IC del 95\,\%. Puntos llenos: contrastes evaluados frente al margen; la barra fina es el IC del 95\,\% y la gruesa el del 90\,\%. La banda gris marca el margen de equivalencia de $\pm5$ pp; la flecha, la dirección que preveía H1.}
+\Description{Gráfico de puntos e intervalos de confianza en dos bloques. Arriba, el efecto agrupado de S R2L menos O según la codificación: menos 4,0 puntos con la primaria, menos 4,4 sin indeterminadas y menos 2,0 con formato estricto; solo el intervalo del 90 por ciento del formato estricto queda dentro de la banda de más o menos 5. Abajo, por origen: menos 4,7 en los 737 problemas de entrenamiento, más 1,6 en los 95 de prueba con un intervalo de menos 4,2 a más 7,4, y una diferencia de menos 6,3 con un intervalo del 95 por ciento de menos 12,8 a menos 0,2. Una flecha a la derecha indica que H1 preveía efectos positivos.}
+\label{fig:h1robustez}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[x=0.22cm,y=0.50cm,font=\scriptsize]
+% banda de equivalencia de +-5 pp
+\fill[gray!12] (-5,1.7) rectangle (5,9.0);
+\draw[gray!60] (0,1.7) -- (0,9.1);
+% leyenda
+\draw[fill=white] (6.0,8.6) circle (1.5pt);
+\node[anchor=west,font=\tiny] at (6.4,8.6) {primaria};
+\draw[gray!60!black,fill=white] (6.0,8.1) ++(0pt,2pt) -- ++(2pt,-2pt) -- ++(-2pt,-2pt) -- ++(-2pt,2pt) -- cycle;
+\node[anchor=west,font=\tiny] at (6.4,8.1) {formato estricto};
+% N-B en los modelos de bloques
+\node[anchor=east,font=\scriptsize\bfseries] at (-10.8,9.2) {Bloques: $N-B$};
+\node[anchor=east] at (-10.8,8.4) {OLMo-2};
+\draw[line width=0.8pt] (-7.33,8.54) -- (-1.80,8.54);
+\draw[fill=white] (-4.57,8.54) circle (1.5pt);
+\draw[gray!60!black,fill=white] (-3.85,8.26) ++(0pt,2pt) -- ++(2pt,-2pt) -- ++(-2pt,-2pt) -- ++(-2pt,2pt) -- cycle;
+\node[anchor=east] at (-10.8,7.6) {Llama-3.2};
+\draw[line width=0.8pt] (-5.77,7.74) -- (0.48,7.74);
+\draw[fill=white] (-2.64,7.74) circle (1.5pt);
+\draw[gray!60!black,fill=white] (0.12,7.46) ++(0pt,2pt) -- ++(2pt,-2pt) -- ++(-2pt,-2pt) -- ++(-2pt,2pt) -- cycle;
+% N-B en los controles
+\node[anchor=east,font=\scriptsize\bfseries] at (-10.8,6.4) {Controles: $N-B$};
+\node[anchor=east] at (-10.8,5.6) {Qwen2.5};
+\draw[line width=0.8pt] (-1.44,5.74) -- (3.61,5.74);
+\draw[fill=white] (1.08,5.74) circle (1.5pt);
+\draw[gray!60!black,fill=white] (-0.36,5.46) ++(0pt,2pt) -- ++(2pt,-2pt) -- ++(-2pt,-2pt) -- ++(-2pt,2pt) -- cycle;
+\node[anchor=east] at (-10.8,4.8) {SmolLM2};
+\draw[line width=0.8pt] (-1.56,4.94) -- (0.60,4.94);
+\draw[fill=white] (-0.48,4.94) circle (1.5pt);
+\draw[gray!60!black,fill=white] (-0.60,4.66) ++(0pt,2pt) -- ++(2pt,-2pt) -- ++(-2pt,-2pt) -- ++(-2pt,2pt) -- cycle;
+% interacción
+\node[anchor=east,font=\scriptsize\bfseries] at (-10.8,3.9) {Interacción H2};
+\draw[-{Latex[length=1.2mm]},gray!60!black] (5.5,3.9) -- (9.5,3.9);
+\node[anchor=south,font=\tiny,text=gray!60!black] at (7.5,3.9) {previsto por H2};
+\node[anchor=east] at (-10.8,3.2) {Primaria};
+\draw[line width=0.5pt] (-6.43,3.2) -- (-1.32,3.2);
+\draw[line width=2pt] (-6.01,3.2) -- (-1.74,3.2);
+\fill (-3.91,3.2) circle (1.8pt);
+\node[anchor=east] at (-10.8,2.5) {Formato estricto};
+\draw[line width=0.5pt] (-3.67,2.5) -- (0.96,2.5);
+\draw[line width=2pt] (-3.37,2.5) -- (0.60,2.5);
+\fill (-1.38,2.5) circle (1.8pt);
+% eje
+\draw[gray!60] (-10,1.7) -- (10,1.7);
+\foreach \x in {-10,-5,0,5,10} {
+  \draw[gray!60] (\x,1.7) -- (\x,1.45);
+  \node[below] at (\x,1.35) {\x};
+}
+\node[anchor=north] at (0,0.95) {Diferencia de exactitud (pp)};
+\node[anchor=south,font=\tiny] at (0,9.15) {$\pm5$ pp};
+\end{tikzpicture}
+\caption{Descomposición de H2. Puntos huecos: efecto de $N-B$ en cada modelo con la codificación primaria, con IC del 95\,\%. Rombos: el mismo efecto con formato estricto, sin IC. Puntos llenos: la interacción $[N-B]_{\text{bloques}}-[N-B]_{\text{controles}}$ con cada codificación; la barra fina es el IC del 95\,\% y la gruesa el del 90\,\%. La banda gris marca el margen de equivalencia de $\pm5$ pp; la flecha, la dirección que preveía H2.}
+\Description{Gráfico de puntos e intervalos de confianza en tres bloques. Modelos de bloques, efecto de N menos B: OLMo-2 menos 4,6 con un intervalo entero por debajo de cero, y menos 3,8 con formato estricto; Llama-3.2 menos 2,6 con un intervalo que roza el cero, y más 0,1 con formato estricto. Controles: Qwen2.5 más 1,1 y menos 0,4 con formato estricto; SmolLM2 menos 0,5 y menos 0,6; los dos intervalos quedan dentro de la banda de más o menos 5. Interacción: menos 3,9 con la codificación primaria, con un intervalo entero por debajo de cero, y menos 1,4 con formato estricto, con un intervalo del 90 por ciento dentro de la banda. Una flecha a la derecha indica que H2 preveía una interacción positiva.}
+\label{fig:h2}
+\end{figure}
+
 \begin{table}[!b]
 \caption{Contrastes principales y secundarios. $\Delta$ en puntos porcentuales de exactitud; IC del 95\,\% por bootstrap de conglomerados. Para H1 y H2, $p$ de Holm; para H3--H6, $p$ ajustada por Benjamini-Hochberg.}
 \label{tab:hipotesis}
@@ -435,9 +542,57 @@ H4 comparaba $D$ frente a $B$ entre familias. La interacción fue $-32{,}7$ pp $
 
 \subsection{H5 y H6: heterogeneidad entre modelos y conjuntos}
 
-H5 preguntaba si el efecto de $\sr$ era distinto en OLMo-2 y Llama-3.2. La diferencia fue $+4{,}2$ pp $[+0{,}5;+7{,}9]$ ($p$ ajustada $=0{,}038$): Llama-3.2 pierde más. En la escala de odds, el término brazo $\times$ modelo no fue significativo (OR $0{,}68$ $[0{,}41;1{,}12]$, $p=0{,}13$). La heterogeneidad existe en la escala de diferencias, pero la evidencia es moderada y depende de la escala.
+La Figura~\ref{fig:h5h6} descompone los dos contrastes: muestra el efecto de $\sr-O$ en cada modelo y en cada conjunto, y debajo la diferencia que prueba cada hipótesis. Las dos diferencias aparecen también en la Tabla~\ref{tab:hipotesis}.
 
-H6 comparaba el efecto de $\sr$ en GSM8K y MATH. La diferencia fue $-0{,}8$ pp $[-4{,}7;+3{,}1]$ ($p$ ajustada $=0{,}70$), con un IC del 90\,\% de $[-4{,}0;+2{,}5]$ dentro de $\pm 5$ pp: el efecto es equivalente en los dos conjuntos. Los efectos individuales fueron $-4{,}3$ pp en GSM8K (507 problemas por modelo) y $-3{,}5$ pp en MATH (325 problemas, 316 de entrenamiento). La conclusión de H6 es una nula con equivalencia, no una falta de datos.
+H5 preguntaba si el efecto de $\sr$ era distinto en OLMo-2 y Llama-3.2. La diferencia fue $+4{,}2$ pp $[+0{,}5;+7{,}9]$ ($p$ ajustada $=0{,}038$): Llama-3.2 pierde más. En la figura, el intervalo de OLMo-2 cruza el cero y el de Llama-3.2 no; el IC del 95\,\% de la diferencia excluye el cero por medio punto, y el del 90\,\% ($[+1{,}1;+7{,}3]$) sale de la banda de $\pm 5$ pp, así que la diferencia tampoco es equivalente a cero. En la escala de odds, el término brazo $\times$ modelo no fue significativo (OR $0{,}68$ $[0{,}41;1{,}12]$, $p=0{,}13$). La heterogeneidad existe en la escala de diferencias, pero la evidencia es moderada y depende de la escala.
+
+H6 comparaba el efecto de $\sr$ en GSM8K y MATH. La diferencia fue $-0{,}8$ pp $[-4{,}7;+3{,}1]$ ($p$ ajustada $=0{,}70$), con un IC del 90\,\% de $[-4{,}0;+2{,}5]$ dentro de $\pm 5$ pp: el efecto es equivalente en los dos conjuntos. Los efectos individuales fueron $-4{,}3$ pp en GSM8K (507 problemas por modelo) y $-3{,}5$ pp en MATH (325 problemas, 316 de entrenamiento). En la Figura~\ref{fig:h5h6}, los dos intervalos se solapan casi por completo y la barra gruesa de la diferencia queda dentro de la banda. La conclusión de H6 es una nula con equivalencia, no una falta de datos.
+
+Las dos hipótesis apuntan a lo mismo: la heterogeneidad está en el modelo y no en el conjunto. Dentro de cada modelo, el efecto apenas cambia entre conjuntos: Llama-3.2 pierde $6{,}1$ pp en GSM8K y $6{,}2$ en MATH; OLMo-2, $2{,}6$ y $0{,}9$. Son estimaciones puntuales, sin IC propio. Como la muestra de MATH es casi toda de entrenamiento, H6 no separa el conjunto del origen; esa comparación se hace dentro de GSM8K en la Sección~\ref{sec:exploratorio}.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[x=0.22cm,y=0.50cm,font=\scriptsize]
+% banda de equivalencia de +-5 pp
+\fill[gray!12] (-5,1.7) rectangle (5,7.6);
+\draw[gray!60] (0,1.7) -- (0,7.7);
+% H5: efectos por modelo y diferencia
+\node[anchor=east,font=\scriptsize\bfseries] at (-10.8,7.8) {H5: por modelo};
+\node[anchor=east] at (-10.8,7.1) {OLMo-2};
+\draw[line width=0.8pt] (-4.45,7.1) -- (0.48,7.1);
+\draw[fill=white] (-1.92,7.1) circle (1.5pt);
+\node[anchor=east] at (-10.8,6.4) {Llama-3.2};
+\draw[line width=0.8pt] (-9.01,6.4) -- (-3.25,6.4);
+\draw[fill=white] (-6.13,6.4) circle (1.5pt);
+\node[anchor=east] at (-10.8,5.7) {OLMo-2 $-$ Llama-3.2};
+\draw[line width=0.5pt] (0.48,5.7) -- (7.93,5.7);
+\draw[line width=2pt] (1.08,5.7) -- (7.33,5.7);
+\fill (4.21,5.7) circle (1.8pt);
+% H6: efectos por conjunto y diferencia
+\node[anchor=east,font=\scriptsize\bfseries] at (-10.8,4.6) {H6: por conjunto};
+\node[anchor=east] at (-10.8,3.9) {GSM8K};
+\draw[line width=0.8pt] (-7.10,3.9) -- (-1.68,3.9);
+\draw[fill=white] (-4.34,3.9) circle (1.5pt);
+\node[anchor=east] at (-10.8,3.2) {MATH};
+\draw[line width=0.8pt] (-6.46,3.2) -- (-0.77,3.2);
+\draw[fill=white] (-3.54,3.2) circle (1.5pt);
+\node[anchor=east] at (-10.8,2.5) {GSM8K $-$ MATH};
+\draw[line width=0.5pt] (-4.66,2.5) -- (3.08,2.5);
+\draw[line width=2pt] (-4.03,2.5) -- (2.47,2.5);
+\fill (-0.80,2.5) circle (1.8pt);
+% eje
+\draw[gray!60] (-10,1.7) -- (10,1.7);
+\foreach \x in {-10,-5,0,5,10} {
+  \draw[gray!60] (\x,1.7) -- (\x,1.45);
+  \node[below] at (\x,1.35) {\x};
+}
+\node[anchor=north] at (0,0.95) {Efecto de $\sr-O$ o diferencia de efectos (pp)};
+\node[anchor=south,font=\tiny] at (0,7.75) {$\pm5$ pp};
+\end{tikzpicture}
+\caption{Descomposición de H5 y H6. Puntos huecos: efecto de $\sr-O$, con IC del 95\,\%, en cada modelo (H5) o en cada conjunto con los dos modelos agrupados (H6). Puntos llenos: la diferencia que prueba cada hipótesis; la barra fina es el IC del 95\,\% y la gruesa el del 90\,\%. La banda gris marca el margen de equivalencia de $\pm5$ pp: hay equivalencia cuando la barra gruesa cabe entera en ella.}
+\Description{Gráfico de puntos e intervalos de confianza en dos bloques. Arriba, H5: el efecto de S R2L menos O es menos 1,9 puntos en OLMo-2, con un intervalo que cruza el cero, y menos 6,1 en Llama-3.2, con un intervalo entero por debajo de cero. La diferencia entre modelos es más 4,2, con un intervalo del 95 por ciento de más 0,5 a más 7,9 y un intervalo del 90 por ciento que sale de la banda de más o menos 5. Abajo, H6: el efecto es menos 4,3 en GSM8K y menos 3,5 en MATH, con intervalos casi superpuestos. La diferencia es menos 0,8, con un intervalo del 90 por ciento de menos 4,0 a más 2,5, dentro de la banda de equivalencia.}
+\label{fig:h5h6}
+\end{figure}
 
 \subsection{Calidad de las respuestas}
 
@@ -544,7 +699,7 @@ La evidencia de memorización es indirecta. No se tuvo acceso a los datos de ent
 
 \subsection{Consideraciones éticas}
 
-El estudio usa problemas matemáticos públicos y no involucra participantes humanos; la revisión humana asistida por LLM la realizaron los autores sobre el contenido de los conjuntos. No se recogieron datos personales. Llama-3.2 tiene acceso restringido y se usó bajo su licencia; los otros modelos tienen licencias abiertas. La ejecución consumió cerca de cinco horas de una RTX 3090 para 20.912 generaciones, un costo moderado pero no despreciable; no se midió el consumo energético.
+El estudio usa problemas matemáticos públicos y no involucra participantes humanos; la revisión humana asistida por LLM la realizaron los autores sobre el contenido de los conjuntos. No se recogieron datos personales. Llama-3.2 tiene acceso restringido y se usó bajo su licencia; los otros modelos tienen licencias abiertas. La inferencia del estudio ocupó una RTX 3090 durante 12,6 horas de reloj (33,2 horas de cómputo si se suman los cuatro procesos que compartieron la GPU) para 20.912 generaciones, un costo moderado pero no despreciable; no se midió el consumo energético.
 
 La principal consideración ética es la interpretación. Un resultado negativo o una diferencia pequeña no demuestran que un modelo sea seguro, justo o adecuado para tareas matemáticas. La muestra está enriquecida y los modelos son pequeños; convertir estos resultados en recomendaciones de despliegue sería un error. También hay un riesgo de contaminación de benchmarks: si los problemas de entrenamiento están en los datos del modelo, la exactitud puede reflejar memoria y no razonamiento. El estudio documenta el origen de los problemas y separa los análisis exploratorios para que esa distinción quede visible.
 
