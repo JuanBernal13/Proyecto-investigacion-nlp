@@ -25,11 +25,27 @@ PACKAGES = (
 
 
 def read_jsonl(path: Path) -> list[dict[str, Any]]:
+    """Lee un archivo JSON Lines.
+
+    Args:
+        path: Ruta del archivo.
+
+    Returns:
+        Lista con un diccionario por línea no vacía.
+    """
     with path.open(encoding="utf-8") as stream:
         return [json.loads(line) for line in stream if line.strip()]
 
 
 def sha256(path: Path) -> str:
+    """Calcula el SHA-256 de un archivo.
+
+    Args:
+        path: Ruta del archivo.
+
+    Returns:
+        Resumen hexadecimal del contenido.
+    """
     with path.open("rb") as stream:
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
@@ -100,6 +116,21 @@ def validate_pilot(
 
 
 def inspect_data(root: Path, config: dict[str, Any]) -> dict[str, Any]:
+    """Verifica los datos fuente y el piloto de 40 problemas frente a la configuración.
+
+    Comprueba conteos y hashes de las fuentes, valida el piloto con ``validate_pilot``, la procedencia
+    (IDs y semilla), los hashes de procedencia y la coherencia del índice CSV.
+
+    Args:
+        root: Raíz del repositorio.
+        config: Configuración del entorno (``configs/environment.json``).
+
+    Returns:
+        Informe de ``validate_pilot`` ampliado con ``source_counts`` y ``hashes`` de los archivos de datos.
+
+    Raises:
+        ValueError: Si un conteo, hash, ID, semilla o fila del índice no coincide.
+    """
     raw, pilot = (root / config["data_paths"][key] for key in ("raw", "pilot"))
     sources = {name: read_jsonl(raw / f"{name}_train.jsonl") for name in ("GSM8K", "MATH")}
     for name, expected_count in (("GSM8K", 7473), ("MATH", 12000)):
@@ -127,6 +158,11 @@ def inspect_data(root: Path, config: dict[str, Any]) -> dict[str, Any]:
 
 
 def inspect_packages() -> dict[str, Any]:
+    """Comprueba que los paquetes requeridos estén instalados y se puedan importar.
+
+    Returns:
+        Diccionario paquete -> ``{"status": "ok", "version": ...}`` o ``{"status": "error", "error": ...}``.
+    """
     result: dict[str, Any] = {}
     for name in PACKAGES:
         try:
@@ -139,6 +175,12 @@ def inspect_packages() -> dict[str, Any]:
 
 
 def inspect_gpu() -> dict[str, Any]:
+    """Inspecciona CUDA y ejecuta una operación mínima en la GPU.
+
+    Returns:
+        Versión de torch, CUDA y disponibilidad; si hay GPU, también nombre, memoria total y libre, y el
+        resultado de la prueba. Si falla algo, ``{"status": "error", "error": ...}``.
+    """
     try:
         import torch
         result: dict[str, Any] = {"torch": torch.__version__, "cuda_build": torch.version.cuda, "cuda_available": torch.cuda.is_available()}
@@ -181,6 +223,15 @@ def inspect_library_smoke() -> dict[str, Any]:
 
 
 def inspect_model_cache(config: dict[str, Any]) -> dict[str, Any]:
+    """Busca en las cachés locales de Hugging Face los modelos de la configuración, sin cargarlos.
+
+    Args:
+        config: Configuración del entorno con la lista ``models`` (``id`` y ``revision``).
+
+    Returns:
+        Diccionario con las raíces de caché buscadas y, por modelo, las rutas candidatas del snapshot y si
+        están presentes los pesos (``model.safetensors``) y el tokenizador (``tokenizer.json``).
+    """
     hf_home = Path(os.environ.get("HF_HOME", str(Path(os.environ.get("XDG_CACHE_HOME", str(Path.home() / ".cache"))) / "huggingface")))
     roots = {hf_home / "hub"}
     for key in ("HF_HUB_CACHE", "HUGGINGFACE_HUB_CACHE", "TRANSFORMERS_CACHE"):
@@ -200,6 +251,13 @@ def inspect_model_cache(config: dict[str, Any]) -> dict[str, Any]:
 
 
 def main() -> int:
+    """Inspecciona el entorno local (datos, paquetes, GPU, modelos en caché) y emite un informe JSON.
+
+    Imprime el informe y, con ``--output``, lo escribe en un archivo nuevo (nunca sobrescribe).
+
+    Returns:
+        Código de salida del proceso: 0 si los datos son válidos y el entorno está listo, 1 en caso contrario.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, help="JSON nuevo; nunca sobrescribe")
     args = parser.parse_args()

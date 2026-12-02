@@ -24,6 +24,17 @@ FORCEABLE = {'left_to_right_chunks_of_3'}
 
 
 def load_config(root: Path) -> tuple[dict[str, Any], list[dict[str, str]]]:
+    """Carga y valida la configuración de inferencia y el registro de modelos del piloto.
+
+    Args:
+        root: Raíz del repositorio.
+
+    Returns:
+        Tupla con la configuración de inferencia y la lista de modelos.
+
+    Raises:
+        ValueError: Si alguna configuración o modelo es incompatible con el protocolo.
+    """
     config = json.loads((root / 'configs/inference.json').read_text(encoding='utf-8'))
     registry = json.loads((root / 'configs/models.json').read_text(encoding='utf-8'))
     require(registry['schema_version'] == 1 and registry['protocol_frozen'] is False,
@@ -61,6 +72,14 @@ def load_config(root: Path) -> tuple[dict[str, Any], list[dict[str, str]]]:
 
 
 def model_ids(root: Path) -> list[str]:
+    """Lista los identificadores de los modelos registrados.
+
+    Args:
+        root: Raíz del repositorio.
+
+    Returns:
+        Identificadores de Hugging Face de ``configs/models.json``.
+    """
     registry = json.loads((root / 'configs/models.json').read_text(encoding='utf-8'))
     return [m['id'] for m in registry['models']]
 
@@ -109,6 +128,15 @@ def prepare_plan(root: Path, config: dict[str, Any], model: dict[str, str] | Non
 
 
 def environment_info(device: str) -> dict[str, Any]:
+    """Recoge información del entorno de ejecución para registrarla junto a los resultados.
+
+    Args:
+        device: Dispositivo solicitado en la configuración.
+
+    Returns:
+        Versiones de Python, plataforma, dispositivo resuelto, datos de CUDA y GPU, compilación de torch y
+        dependencias instaladas.
+    """
     import torch
     return {'python': platform.python_version(), 'platform': platform.platform(),
             'device': resolve_device(device), 'cuda_available': torch.cuda.is_available(),
@@ -120,6 +148,14 @@ def environment_info(device: str) -> dict[str, Any]:
 
 
 def cached_model(model: dict[str, str]) -> dict[str, Any]:
+    """Comprueba si los pesos de un modelo están completos en la caché local de Hugging Face, sin descargar.
+
+    Args:
+        model: Entrada del registro con ``id`` y ``revision``.
+
+    Returns:
+        La entrada del modelo ampliada con ``snapshot_cached`` y ``safetensors_complete``.
+    """
     from huggingface_hub import snapshot_download
     from huggingface_hub.errors import LocalEntryNotFoundError
     try:
@@ -134,10 +170,21 @@ def cached_model(model: dict[str, str]) -> dict[str, Any]:
 
 
 def log(event: dict[str, Any]) -> None:
+    """Imprime un evento como una línea JSON en stderr.
+
+    Args:
+        event: Evento serializable a JSON.
+    """
     print(json.dumps(event, ensure_ascii=True, allow_nan=False), file=sys.stderr, flush=True)
 
 
 def main() -> int:
+    """Punto de entrada de la línea de comandos: inspecciona (``--check``) o ejecuta inferencia (``--execute``).
+
+    Returns:
+        0 si el estado es ``checked`` o ``completed``; 2 si la ejecución termina en otro estado; 130 si se
+        interrumpe con Ctrl+C; 1 ante cualquier otro error.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     action = parser.add_mutually_exclusive_group(required=True)
     action.add_argument('--check', action='store_true', help='Solo inspección; sin red ni generaciones')

@@ -24,6 +24,14 @@ CHUNK = 1000
 
 @dataclass(frozen=True)
 class Paired:
+    """Matrices pareadas de resultados por problema y columna.
+
+    Attributes:
+        problems: Identificadores de problema (filas), ordenados.
+        columns: Columnas: ``(modelo,)`` o ``(modelo, estrato)``.
+        a: Resultados del brazo a (P × K), NaN si falta.
+        b: Resultados del brazo b (P × K), NaN si falta.
+    """
     problems: list[str]
     columns: list[tuple[str, ...]]
     a: np.ndarray  # P × K, NaN si falta
@@ -31,9 +39,19 @@ class Paired:
 
     @property
     def diff(self) -> np.ndarray:
+        """Diferencia b − a por problema y columna.
+
+        Returns:
+            Matriz P × K, NaN donde falta algún brazo.
+        """
         return self.b - self.a
 
     def complete(self) -> np.ndarray:
+        """Indica qué pares tienen ambos brazos observados.
+
+        Returns:
+            Matriz booleana P × K, verdadera donde la diferencia no es NaN.
+        """
         return ~np.isnan(self.diff)
 
 
@@ -53,6 +71,14 @@ def paired(frame: pd.DataFrame, arm_a: str, arm_b: str, models: Sequence[str], o
     wide = wide.unstack(keys)
 
     def matrix(arm: str) -> np.ndarray:
+        """Matriz problema × columna de un brazo.
+
+        Args:
+            arm: Brazo (condición) a extraer.
+
+        Returns:
+            Matriz P × K de floats, NaN donde no hay observación.
+        """
         block = wide[arm]
         index = pd.MultiIndex.from_tuples(columns) if by else pd.Index([c[0] for c in columns])
         return block.reindex(index=problems, columns=index).to_numpy(dtype=float)
@@ -96,6 +122,15 @@ def _weighted(means: np.ndarray, w: np.ndarray) -> np.ndarray:
 
 
 def estimate(pairs: Paired, w: np.ndarray) -> float | None:
+    """Estimación puntual del contraste Σ w·media sobre los pares completos.
+
+    Args:
+        pairs: Pares problema × columna.
+        w: Pesos por columna; las de peso 0 se ignoran.
+
+    Returns:
+        La estimación, o ``None`` si alguna columna con peso no tiene pares completos.
+    """
     present = pairs.complete()
     used = w != 0
     if not present[:, used].any(axis=0).all():
@@ -105,6 +140,17 @@ def estimate(pairs: Paired, w: np.ndarray) -> float | None:
 
 
 def bootstrap(pairs: Paired, w: np.ndarray, n: int, rng: np.random.Generator) -> np.ndarray:
+    """Distribución bootstrap por conglomerados (problemas) del contraste ponderado.
+
+    Args:
+        pairs: Pares problema × columna.
+        w: Pesos por columna; las de peso 0 se ignoran.
+        n: Número de réplicas.
+        rng: Generador aleatorio.
+
+    Returns:
+        Estadísticos de las réplicas en que todas las columnas usadas tienen pares (las demás se descartan).
+    """
     present, used = pairs.complete(), w != 0
     values, present = pairs.diff[:, used], present[:, used]
     keep = present.any(axis=1)  # solo problemas que aportan a alguna columna usada
@@ -140,6 +186,15 @@ def bootstrap_p(stats: np.ndarray) -> float:
 
 
 def column_details(pairs: Paired) -> list[dict[str, Any]]:
+    """Resume cada columna: pares, discordantes, diferencia media y McNemar exacto.
+
+    Args:
+        pairs: Pares problema × columna.
+
+    Returns:
+        Una entrada por columna con ``pairs``, ``b_only_correct``, ``a_only_correct``, ``discordant_share``,
+        ``difference`` y ``mcnemar_exact_p``; los campos que no se pueden calcular valen ``None``.
+    """
     out = []
     for k, column in enumerate(pairs.columns):
         d = pairs.diff[:, k]

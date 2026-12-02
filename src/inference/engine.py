@@ -16,18 +16,51 @@ from src.transformations.core import require
 
 
 class Backend(Protocol):
+    """Protocolo de un backend de generación usado por ``execute``.
+
+    Attributes:
+        metadata: Metadatos de modelo, plantilla y hardware; se guardan en el diario y deben coincidir al reanudar.
+    """
     metadata: dict[str, Any]
 
-    def generate(self, task: dict[str, Any]) -> dict[str, Any]: ...
+    def generate(self, task: dict[str, Any]) -> dict[str, Any]:
+        """Genera la respuesta para una tarea.
 
-    def close(self) -> None: ...
+        Args:
+            task: Tarea del plan (contiene al menos ``problem``).
+
+        Returns:
+            Resultado serializable con la clave ``status``, que debe ser ``generated`` o ``context_overflow``.
+        """
+        ...
+
+    def close(self) -> None:
+        """Libera los recursos del backend (modelo, memoria de GPU)."""
+        ...
 
 
 def utc_now() -> str:
+    """Devuelve la hora actual en UTC.
+
+    Returns:
+        Marca de tiempo en formato ISO 8601 con zona horaria UTC.
+    """
     return datetime.now(timezone.utc).isoformat()
 
 
 def canonical(value: Any) -> str:
+    """Serializa un valor a JSON canónico, estable entre ejecuciones.
+
+    Args:
+        value: Valor serializable a JSON.
+
+    Returns:
+        Cadena JSON con claves ordenadas, sin espacios sobrantes y sin escapar caracteres no ASCII.
+
+    Raises:
+        ValueError: Si el valor contiene ``NaN`` o infinitos.
+        TypeError: Si el valor no es serializable a JSON.
+    """
     return json.dumps(value, sort_keys=True, ensure_ascii=False, separators=(',', ':'), allow_nan=False)
 
 

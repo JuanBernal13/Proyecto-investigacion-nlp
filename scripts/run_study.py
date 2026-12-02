@@ -29,14 +29,36 @@ SETS = ('pilot', 'A', 'B')
 
 
 def slug(model: str) -> str:
+    """Convierte un identificador de Hugging Face en nombre de carpeta.
+
+    Args:
+        model: Identificador ``organización/modelo``.
+
+    Returns:
+        El identificador con ``/`` sustituido por ``__``.
+    """
     return model.replace('/', '__')
 
 
 def models() -> list[str]:
+    """Lista los identificadores de los modelos de ``configs/models.json``.
+
+    Returns:
+        Identificadores de Hugging Face, en el orden del registro.
+    """
     return [m['id'] for m in json.loads((ROOT / 'configs/models.json').read_text(encoding='utf-8'))['models']]
 
 
 def conditions(prepared: str, set_name: str) -> Path | None:
+    """Localiza el directorio de condiciones de un conjunto.
+
+    Args:
+        prepared: Nombre de la preparación del estudio.
+        set_name: Conjunto: ``pilot``, ``A`` o ``B``.
+
+    Returns:
+        Ruta del directorio del conjunto, o ``None`` para ``pilot`` (que usa el directorio de la configuración).
+    """
     if set_name == 'pilot':
         return None
     study = json.loads((ROOT / 'configs/study.json').read_text(encoding='utf-8'))
@@ -44,17 +66,45 @@ def conditions(prepared: str, set_name: str) -> Path | None:
 
 
 def paths(prepared: str, set_name: str, model: str) -> tuple[Path, Path]:
+    """Calcula las carpetas de inferencia y de evaluación de una combinación preparación, conjunto y modelo.
+
+    Args:
+        prepared: Nombre de la preparación del estudio.
+        set_name: Conjunto: ``pilot``, ``A`` o ``B``.
+        model: Identificador del modelo.
+
+    Returns:
+        Tupla ``(carpeta de inferencia, carpeta de evaluación)``.
+    """
     return (ROOT / 'experiments' / prepared / set_name / slug(model),
             ROOT / 'results/study' / prepared / f'eval_{set_name}' / slug(model))
 
 
 def call(script: str, *arguments: str) -> int:
+    """Ejecuta un script de ``scripts/`` en un subproceso con el mismo intérprete, desde la raíz del repositorio.
+
+    Args:
+        script: Nombre del archivo dentro de ``scripts/``.
+        *arguments: Argumentos de línea de comandos para el script.
+
+    Returns:
+        Código de salida del subproceso.
+    """
     command = [sys.executable, str(ROOT / 'scripts' / script), *arguments]
     print('$ ' + ' '.join(command), file=sys.stderr, flush=True)
     return subprocess.call(command, cwd=ROOT)
 
 
 def progress(database: Path, table: str) -> dict[str, int] | None:
+    """Cuenta el avance almacenado en una base SQLite, abierta en solo lectura.
+
+    Args:
+        database: Ruta de la base de datos.
+        table: ``tasks`` para contar tareas por estado; cualquier otro valor cuenta filas de ``evaluations``.
+
+    Returns:
+        Recuento por estado (``tasks``) o ``{'evaluated': n}``; ``None`` si la base no existe.
+    """
     if not database.is_file():
         return None
     connection = sqlite3.connect(database.resolve().as_uri() + '?mode=ro', uri=True)
@@ -67,6 +117,14 @@ def progress(database: Path, table: str) -> dict[str, int] | None:
 
 
 def plan(prepared: str) -> dict[str, Any]:
+    """Cuenta las generaciones aplicables por conjunto y modelo para los conjuntos A y B.
+
+    Args:
+        prepared: Nombre de la preparación del estudio.
+
+    Returns:
+        Diccionario con las generaciones por conjunto y modelo (``generations``) y su suma (``total_generations``).
+    """
     from run_inference import load_config, prepare_plan
     config, registry = load_config(ROOT)
     out: dict[str, Any] = {}
@@ -81,6 +139,13 @@ def plan(prepared: str) -> dict[str, Any]:
 
 
 def main() -> int:
+    """Punto de entrada de la línea de comandos con los subcomandos ``plan``, ``infer``, ``evaluate``,
+    ``status``, ``analyze`` y ``tokenization``.
+
+    Returns:
+        0 si termina bien; en ``infer``, ``evaluate``, ``analyze`` y ``tokenization``, el código de salida del script
+        delegado; 1 si ``analyze`` no encuentra evaluaciones.
+    """
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('command', choices=['plan', 'infer', 'evaluate', 'status', 'analyze', 'tokenization'])
     parser.add_argument('--prepared', required=True)

@@ -15,6 +15,15 @@ PAYLOADS = {'B': r'(?:0|[1-9][0-9]*)',
 
 
 def require(condition: bool, message: str) -> None:
+    """Valida una condición del protocolo.
+
+    Args:
+        condition: Condición que debe cumplirse.
+        message: Mensaje del error si no se cumple.
+
+    Raises:
+        ValueError: Si ``condition`` es falsa.
+    """
     if not condition:
         raise ValueError(message)
 
@@ -30,6 +39,16 @@ def read_integer(payload: str, condition: str) -> str:
 
 
 def _format(digits: str, condition: Condition) -> str:
+    """Da formato a un entero según el brazo numérico.
+
+    Args:
+        digits: Dígitos del entero, sin separadores.
+        condition: ``N`` agrupa de tres en tres con comas, ``D`` separa los dígitos con espacios; cualquier otra
+            devuelve los dígitos sin cambios.
+
+    Returns:
+        El entero formateado.
+    """
     if condition == 'N':
         first = len(digits) % 3 or 3
         return ','.join([digits[:first]] + [digits[i:i+3] for i in range(first, len(digits), 3)])
@@ -39,10 +58,32 @@ def _format(digits: str, condition: Condition) -> str:
 
 
 def _covered(start: int, end: int, spans: list[dict[str, Any]]) -> bool:
+    """Indica si el intervalo ``[start, end)`` está contenido en alguna protección.
+
+    Args:
+        start: Inicio del intervalo.
+        end: Fin del intervalo (exclusivo).
+        spans: Protecciones, diccionarios con ``start`` y ``end``.
+
+    Returns:
+        True si alguna protección lo contiene por completo.
+    """
     return any(s['start'] <= start and end <= s['end'] for s in spans)
 
 
 def _notation(text: str, dataset: str) -> list[tuple[int, int, str]]:
+    """Localiza código y notación LaTeX que W y los números aprobados no deben partir.
+
+    Detecta bloques y fragmentos de código, ``\[...\]``, ``\(...\)`` y tablas ``tabular``; en MATH también
+    ``$...$``. Es una heurística, no un analizador de LaTeX.
+
+    Args:
+        text: Enunciado del problema.
+        dataset: ``GSM8K`` o ``MATH``.
+
+    Returns:
+        Tuplas ``(inicio, fin, literal)``, una por coincidencia.
+    """
     # shortcut: gramáticas presentes en el piloto y código común; no parser LaTeX.
     # Ampliar con reglas revisadas antes de aceptar nuevos corpus o sintaxis.
     patterns = [r'```.*?```', r'`[^`\n]*`', r'\\\[.*?\\\]', r'\\\(.*?\\\)',
@@ -54,6 +95,22 @@ def _notation(text: str, dataset: str) -> list[tuple[int, int, str]]:
 
 
 def _validate_binding(text: str, review: dict[str, Any]) -> list[dict[str, Any]]:
+    """Valida que una revisión corresponde al texto y que sus decisiones son coherentes.
+
+    Comprueba el hash del enunciado, el inventario completo de números, las barreras locales de cada entero
+    aprobado, las protecciones W (números, notación, fracciones mixtas) y los espacios de prosa candidatos.
+
+    Args:
+        text: Enunciado original.
+        review: Revisión con ``problem_sha256``, ``numeric_decisions``, ``w_protected_spans``,
+            ``w_candidate_space_offsets`` y ``dataset``.
+
+    Returns:
+        Las decisiones numéricas aprobadas, en orden.
+
+    Raises:
+        ValueError: Si el texto o la revisión incumplen alguna comprobación.
+    """
     require(review['problem_sha256'] == hashlib.sha256(text.encode('utf-8')).hexdigest(),
             'El enunciado no coincide con el hash revisado')
     require(re.search(r'</?num\b', text, flags=re.IGNORECASE) is None,
@@ -100,6 +157,18 @@ def _validate_binding(text: str, review: dict[str, Any]) -> list[dict[str, Any]]
 
 
 def _render(text: str, condition: Condition, spans: list[dict[str, Any]], spaces: list[int]) -> str:
+    """Genera el texto de una condición a partir del original.
+
+    Args:
+        text: Enunciado original.
+        condition: Condición a generar.
+        spans: Decisiones aprobadas (``start``, ``end``, ``text``).
+        spaces: Posiciones de los espacios de prosa candidatos para W.
+
+    Returns:
+        ``O`` devuelve el original; ``W`` duplica los espacios de ``spaces``; las demás sustituyen cada entero
+        aprobado por su versión formateada entre ``<num>`` y ``</num>``.
+    """
     if condition == 'O':
         return text
     replacements = ([(p, p+1, '  ') for p in spaces] if condition == 'W' else

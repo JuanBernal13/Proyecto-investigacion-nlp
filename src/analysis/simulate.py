@@ -30,6 +30,22 @@ GH_WEIGHTS = GH_WEIGHTS / GH_WEIGHTS.sum()
 
 @dataclass(frozen=True)
 class Scenario:
+    """Parámetros de un escenario simulado.
+
+    Attributes:
+        problems: Número de problemas.
+        conditions: Condiciones (brazos) simuladas.
+        models: Tuplas (identificador, familia, desplazamiento de dificultad del modelo).
+        effects: Efecto en logit por familia y condición.
+        mu: Media de la dificultad latente de los problemas.
+        sd_problem: Desviación típica entre problemas (compartida por los modelos).
+        sd_pair: Desviación típica de la interacción problema × modelo.
+        noise_scale: Escala del ruido logístico; controla cuántos pares son discordantes.
+        share_math: Proporción de problemas de MATH (el resto es GSM8K).
+        share_test: Proporción de problemas de origen test (el resto es train).
+        indeterminate_rate: Probabilidad de que una respuesta sea indeterminada.
+        missing_rate: Probabilidad de que falte la generación.
+    """
     problems: int = 600
     conditions: tuple[str, ...] = ('O', 'S_R2L')
     models: tuple[tuple[str, str, float], ...] = DEFAULT_MODELS
@@ -44,10 +60,29 @@ class Scenario:
     missing_rate: float = 0.0
 
     def delta(self, family: str, condition: str) -> float:
+        """Efecto verdadero, en logit, de una condición en una familia.
+
+        Args:
+            family: Familia de tokenizador.
+            condition: Condición (brazo).
+
+        Returns:
+            El efecto configurado, o 0.0 si no hay ninguno.
+        """
         return self.effects.get(family, {}).get(condition, 0.0)
 
 
 def true_accuracy(s: Scenario, offset: float, delta: float) -> float:
+    """Exactitud verdadera P(y=1) de un modelo en una condición, integrada con Gauss-Hermite.
+
+    Args:
+        s: Escenario.
+        offset: Desplazamiento de dificultad del modelo.
+        delta: Efecto de la condición en logit.
+
+    Returns:
+        Esperanza de la sigmoide sobre la dificultad latente, con desviación conjunta de problema y par.
+    """
     sd = np.hypot(s.sd_problem, s.sd_pair)
     return float(GH_WEIGHTS @ (1 / (1 + np.exp(-(s.mu + offset + sd * NODES + delta) / s.noise_scale))))
 
@@ -75,6 +110,14 @@ def calibrate(s: Scenario, family: str, arms: tuple[str, str], target: float) ->
     models = [m for m in s.models if m[1] == family]
 
     def gap(delta: float) -> float:
+        """Diferencia entre la mejora media de exactitud con un efecto dado y el objetivo.
+
+        Args:
+            delta: Efecto candidato en logit para la condición b.
+
+        Returns:
+            Mejora media de exactitud respecto del brazo a, menos ``target``.
+        """
         return float(np.mean([true_accuracy(s, o, delta) - true_accuracy(s, o, s.delta(family, arms[0]))
                               for _, _, o in models])) - target
 
@@ -86,6 +129,15 @@ def calibrate(s: Scenario, family: str, arms: tuple[str, str], target: float) ->
 
 
 def simulate(s: Scenario, rng: np.random.Generator) -> pd.DataFrame:
+    """Genera una tabla de análisis simulada con el modelo generativo del escenario.
+
+    Args:
+        s: Escenario.
+        rng: Generador aleatorio.
+
+    Returns:
+        Tabla con las columnas de ``COLUMNS``; ``y_v13`` queda vacía porque no se simulan extracciones tolerantes.
+    """
     n = s.problems
     math_mask = rng.random(n) < s.share_math
     test_mask = rng.random(n) < s.share_test
@@ -136,6 +188,17 @@ def coverage(s: Scenario, arms: tuple[str, str], models: Sequence[str], weights:
 
 
 def with_effect(s: Scenario, family: str, arms: tuple[str, str], target: float) -> Scenario:
+    """Devuelve una copia del escenario con el efecto calibrado para una diferencia objetivo.
+
+    Args:
+        s: Escenario de partida (no se modifica).
+        family: Familia a la que se aplica el efecto.
+        arms: Brazos (a, b); el efecto se fija en el brazo b.
+        target: Diferencia media de exactitud deseada.
+
+    Returns:
+        Nuevo escenario con ``effects[family][arms[1]]`` calibrado con ``calibrate``.
+    """
     effects = {k: dict(v) for k, v in s.effects.items()}
     effects.setdefault(family, {})[arms[1]] = calibrate(s, family, arms, target)
     return replace(s, effects=effects)

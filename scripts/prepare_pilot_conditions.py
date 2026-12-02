@@ -67,6 +67,22 @@ def verify_rows(
     prompts: list[dict[str, Any]], reviews: dict[str, dict[str, Any]], run_id: str,
     inputs: list[dict[str, Any]], audits: list[dict[str, Any]],
 ) -> dict[str, Any]:
+    """Comprueba que las filas escritas coinciden exactamente con una regeneración desde las revisiones.
+
+    Args:
+        prompts: Los 40 problemas del piloto.
+        reviews: Revisiones humanas indexadas por id de problema.
+        run_id: Identificador de la ejecución con el que se regeneran las filas esperadas.
+        inputs: Filas de ``condition_inputs.jsonl`` leídas del disco.
+        audits: Filas de ``transformation_audit.jsonl`` leídas del disco.
+
+    Returns:
+        Resumen con recuentos por conjunto de datos, aplicabilidad por condición, comprobaciones de intervalos
+        numéricos y espacios dobles en prosa.
+
+    Raises:
+        ValueError: Si el lote no tiene 200 registros o las entradas o la auditoría difieren de lo esperado.
+    """
     require(len(inputs) == len(audits) == len(prompts)*5 == 200, 'Lote incompleto: deben existir 200 registros')
     expected_inputs, expected_audits = [], []
     for prompt in prompts:
@@ -91,12 +107,27 @@ def verify_rows(
 
 
 def write_line(stream: TextIO, record: dict[str, Any]) -> None:
+    """Escribe un registro como línea JSON y fuerza su persistencia en disco.
+
+    Args:
+        stream: Archivo de texto abierto para escritura.
+        record: Registro serializable a JSON.
+    """
     stream.write(json.dumps(record, ensure_ascii=False) + '\n')
     stream.flush()
     os.fsync(stream.fileno())
 
 
 def write_json(path: Path, record: dict[str, Any]) -> None:
+    """Escribe un registro como JSON indentado en un archivo nuevo, sincronizado a disco.
+
+    Args:
+        path: Ruta del archivo; debe no existir (se abre en modo ``x``).
+        record: Registro serializable a JSON.
+
+    Raises:
+        FileExistsError: Si ``path`` ya existe.
+    """
     with path.open('x', encoding='utf-8', newline='\n') as stream:
         json.dump(record, stream, ensure_ascii=False, indent=2)
         stream.write('\n')
@@ -105,6 +136,21 @@ def write_json(path: Path, record: dict[str, Any]) -> None:
 
 
 def prepare(root: Path, output: Path) -> dict[str, Any]:
+    """Genera las cinco condiciones del piloto en un directorio nuevo y las verifica.
+
+    Escribe entradas, auditoría y ``manifest.json``; si algo falla deja ``failure.json`` y relanza la excepción.
+
+    Args:
+        root: Raíz del repositorio.
+        output: Directorio de salida; debe no existir.
+
+    Returns:
+        El manifiesto escrito, con hashes de entrada y salida y el resumen de verificación.
+
+    Raises:
+        FileExistsError: Si ``output`` ya existe.
+        ValueError: Si fallan las validaciones de entradas, filas o hashes.
+    """
     prompts, reviews, hashes = load_inputs(root)
     run_id = f'conditions-{uuid4()}'
     # Reserva atómica del directorio; nunca reutilizar una salida, ni siquiera parcial.
@@ -138,6 +184,20 @@ def prepare(root: Path, output: Path) -> dict[str, Any]:
 
 
 def verify_artifacts(root: Path, output: Path) -> dict[str, Any]:
+    """Verifica un lote ya generado sin escribir nada.
+
+    Comprueba el manifiesto, los hashes de entrada y salida y que las filas coinciden con una regeneración.
+
+    Args:
+        root: Raíz del repositorio.
+        output: Directorio del lote a verificar.
+
+    Returns:
+        Diccionario con ``run_id``, estado ``verified`` y el resumen.
+
+    Raises:
+        ValueError: Si el lote está marcado como fallido o algún manifiesto, hash o resumen no coincide.
+    """
     require(not (output / 'failure.json').exists(), 'Lote marcado como fallido')
     manifest = json.loads((output / 'manifest.json').read_text(encoding='utf-8'))
     require(manifest['schema_version'] == 1
@@ -156,6 +216,11 @@ def verify_artifacts(root: Path, output: Path) -> dict[str, Any]:
 
 
 def main() -> int:
+    """Punto de entrada de la línea de comandos: prepara (``--output-dir``) o verifica (``--verify-dir``) un lote.
+
+    Returns:
+        0 si termina bien; 1 si falla (el error se imprime en stderr como JSON).
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument('--output-dir', type=Path, help='Directorio NUEVO para preparar el lote')

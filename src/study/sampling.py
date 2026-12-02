@@ -28,6 +28,14 @@ INTEGER = re.compile(r'(?<![\d.,])\d+(?![\d]|[.,]\d)')
 
 
 def r2l_candidate(text: str) -> bool:
+    """Indica si un texto tiene un entero aislado donde S_R2L cambiaría la segmentación.
+
+    Args:
+        text: Enunciado del problema.
+
+    Returns:
+        True si algún entero aislado tiene al menos 4 dígitos y una longitud que no es múltiplo de 3.
+    """
     return any(len(n) >= 4 and len(n) % 3 for n in INTEGER.findall(text))
 
 
@@ -54,6 +62,15 @@ def overlaps(pools: dict[str, list[dict[str, Any]]]) -> tuple[set[str], dict[str
 
 
 def ngrams(text: str, n: int = 13) -> set[tuple[str, ...]]:
+    """Calcula los n-gramas de palabras de un texto.
+
+    Args:
+        text: Texto de entrada; se pasa a minúsculas y se tokeniza con ``\w+``.
+        n: Longitud del n-grama en palabras.
+
+    Returns:
+        Conjunto de tuplas de ``n`` palabras consecutivas (vacío si hay menos de ``n`` palabras).
+    """
     words = re.findall(r'\w+', text.lower())
     return {tuple(words[i:i + n]) for i in range(len(words) - n + 1)}
 
@@ -81,6 +98,17 @@ def proportional(sizes: dict[Any, int], total: int) -> dict[Any, int]:
 
 
 def draw(rows: Sequence[dict[str, Any]], n: int, seed: int, label: str) -> list[dict[str, Any]]:
+    """Extrae una muestra aleatoria simple sin reemplazo, reproducible.
+
+    Args:
+        rows: Filas candidatas, con ``id``.
+        n: Tamaño de la muestra.
+        seed: Semilla base.
+        label: Etiqueta que deriva un generador independiente de la semilla.
+
+    Returns:
+        ``n`` filas, ordenadas por ``id``.
+    """
     order = sorted(rows, key=lambda r: r['id'])
     picked = rng_for(seed, label).choice(len(order), size=n, replace=False)
     return [order[i] for i in sorted(picked)]
@@ -95,6 +123,17 @@ def entry(row: dict[str, Any], **extra: Any) -> dict[str, Any]:
 
 
 def select(pools: dict[str, list[dict[str, Any]]], config: dict[str, Any], pilot_ids: set[str]) -> dict[str, Any]:
+    """Selecciona las muestras A y B y la auditoría de desarrollo según las reglas del módulo.
+
+    Args:
+        pools: Problemas por fuente (por ejemplo ``GSM8K_test``, ``MATH_train``).
+        config: Configuración con ``seed``, ``sample_A``, ``sample_B`` y ``audit_dev``.
+        pilot_ids: Ids de los problemas del piloto, excluidos de A y B.
+
+    Returns:
+        Diccionario con las listas ``A``, ``B`` y ``audit_dev`` (registros sin texto) y un ``summary`` con
+        tamaños del marco, exclusiones, solapamientos y asignación por nivel de MATH.
+    """
     seed = config['seed']
     duplicates, overlap_report = overlaps(pools)
     frame = {name: [r for r in rows if r['id'] not in duplicates and r['id'] not in pilot_ids

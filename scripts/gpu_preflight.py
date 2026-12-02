@@ -44,10 +44,28 @@ def degeneracy(text: str) -> str | None:
 
 
 def degenerate(text: str) -> bool:
+    """Indica si un texto generado es degenerado.
+
+    Args:
+        text: Texto generado por el modelo.
+
+    Returns:
+        ``True`` si ``degeneracy`` detecta salida vacía, de un solo carácter o repetitiva.
+    """
     return degeneracy(text) is not None
 
 
 def choose(tasks: list[dict[str, Any]], n: int, seed: int) -> list[dict[str, Any]]:
+    """Elige las tareas de la comprobación previa.
+
+    Args:
+        tasks: Tareas del plan del modelo.
+        n: Número de tareas de condición O aplicables a muestrear.
+        seed: Semilla del muestreo.
+
+    Returns:
+        Las ``n`` tareas O elegidas al azar de forma reproducible más hasta dos tareas S_R2L aplicables.
+    """
     originals = sorted((t for t in tasks if t['condition'] == 'O' and t['applicable']), key=lambda t: t['variant_id'])
     forced = sorted((t for t in tasks if t['condition'] == 'S_R2L' and t['applicable']), key=lambda t: t['variant_id'])
     rng = rng_for(seed, 'preflight')
@@ -56,6 +74,18 @@ def choose(tasks: list[dict[str, Any]], n: int, seed: int) -> list[dict[str, Any
 
 
 def preflight(tasks: list[dict[str, Any]], backend: Any) -> dict[str, Any]:
+    """Genera cada tarea dos veces y evalúa determinismo, degeneración, formato y coste.
+
+    Args:
+        tasks: Tareas a generar.
+        backend: Motor de generación con ``generate(task)`` y ``metadata``.
+
+    Returns:
+        Veredicto (``pass``, ``switch_to_bfloat16`` o ``investigate``), agregados y una fila por tarea.
+
+    Raises:
+        ValueError: Si alguna generación no termina con estado ``generated``.
+    """
     rows = []
     for task in tasks:
         first, second = backend.generate(task), backend.generate(task)
@@ -85,6 +115,11 @@ def preflight(tasks: list[dict[str, Any]], backend: Any) -> dict[str, Any]:
 
 
 def main() -> int:
+    """Ejecuta la comprobación previa en GPU de un modelo y escribe ``results/preflight/<modelo>.json``.
+
+    Returns:
+        Código de salida del proceso: 0 si el veredicto es ``pass``, 2 si es otro y 1 si ocurre un error.
+    """
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--model', required=True)
     parser.add_argument('--tasks', type=int, default=8)

@@ -57,6 +57,15 @@ def clean(value: Any) -> Any:
 
 
 def main() -> int:
+    """Ejecuta el plan de análisis sobre pares de bases de inferencia y evaluación y escribe los resultados.
+
+    Lee ``configs/analysis.json`` y ``configs/models.json``, carga la tabla de análisis, ejecuta el plan y
+    escribe ``analysis_table.csv``, ``results.json`` y ``manifest.json`` en un directorio nuevo. El resultado
+    solo se marca como confirmatorio si el protocolo está congelado y todas las ejecuciones lo son.
+
+    Returns:
+        Código de salida del proceso: 0 si se escribió el análisis, 1 si ocurrió un error.
+    """
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--input', nargs=2, action='append', required=True, metavar=('INFERENCE_DB', 'EVALUATION_DB'),
                         type=Path)

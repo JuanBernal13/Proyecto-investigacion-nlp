@@ -17,6 +17,14 @@ from src.analysis.power import minimum_detectable, pairs_needed  # noqa: E402,F4
 
 
 def main() -> int:
+    """Imprime una tabla Markdown del efecto mínimo detectable para comparaciones pareadas.
+
+    Calcula, para cada combinación de pares, proporción de discordantes y alfa, el MDE en puntos porcentuales;
+    muestra «—» cuando ningún efecto menor que la proporción de discordantes es detectable.
+
+    Returns:
+        Código de salida del proceso: siempre 0.
+    """
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--n', type=int, nargs='+', default=[89, 300, 600, 900])
     parser.add_argument('--discordant', type=float, nargs='+', default=[0.10, 0.15, 0.20])

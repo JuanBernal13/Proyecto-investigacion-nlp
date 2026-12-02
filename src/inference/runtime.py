@@ -17,6 +17,17 @@ from src.transformations.core import require
 
 
 def resolve_device(requested: str) -> str:
+    """Resuelve el dispositivo de cómputo a usar.
+
+    Args:
+        requested: ``auto``, ``cpu`` o ``cuda``.
+
+    Returns:
+        ``cuda`` o ``cpu``; con ``auto`` elige ``cuda`` si está disponible.
+
+    Raises:
+        ValueError: Si el dispositivo es desconocido o se pide ``cuda`` sin que esté disponible.
+    """
     require(requested in {'auto', 'cpu', 'cuda'}, 'Dispositivo desconocido')
     if requested == 'cuda':
         require(torch.cuda.is_available(), 'CUDA solicitada pero no disponible')
@@ -24,7 +35,34 @@ def resolve_device(requested: str) -> str:
 
 
 class TransformersBackend:
+    """Backend local de Hugging Face Transformers con decodificación determinista (voraz).
+
+    Usa la plantilla oficial de chat del tokenizador, rechaza entradas que no caben en el contexto configurado
+    y mide tiempos y memoria CUDA por generación. Cumple el protocolo ``Backend``.
+
+    Attributes:
+        config: Configuración de ejecución recibida.
+        device: Dispositivo resuelto (``cpu`` o ``cuda``).
+        tokenizer: Tokenizador del modelo.
+        model: Modelo causal en modo evaluación, sin gradientes.
+        generation: Configuración de generación fijada (sin muestreo, un solo haz).
+        metadata: Metadatos de modelo, plantilla, tokenizador y entorno para el diario.
+        load_seconds: Segundos que tardó la carga del modelo.
+    """
     def __init__(self, model: dict[str, str], config: dict[str, Any], *, allow_download: bool = False) -> None:
+        """Carga tokenizador y modelo, fija semillas y configuración de generación, y registra metadatos.
+
+        Args:
+            model: Modelo a cargar: ``id``, ``revision`` y, opcionalmente, ``cuda_dtype`` (``float16`` por defecto o
+                ``bfloat16``).
+            config: Configuración de ejecución (``device``, ``seed``, ``attention_implementation``,
+                ``max_new_tokens``, ``max_context_tokens``, ``prompt``, ``chat_template_kwargs``).
+            allow_download: Si es False, solo se usan archivos locales de Hugging Face.
+
+        Raises:
+            ValueError: Si el dispositivo no es válido o no está disponible, si el tokenizador no trae plantilla de
+                chat o si el modelo no soporta ``max_context_tokens``.
+        """
         self.config = config
         self.device = resolve_device(config['device'])
         random.seed(config['seed'])
@@ -77,6 +115,22 @@ class TransformersBackend:
         self.load_seconds = time.perf_counter() - start
 
     def generate(self, task: dict[str, Any]) -> dict[str, Any]:
+        """Genera la respuesta a un problema con el prompt y la plantilla oficial de chat.
+
+        Si la tarea trae ``forced_segmentation``, sustituye los tokens canónicos de los enteros indicados por los
+        del esquema forzado. Si la entrada más ``max_new_tokens`` excede ``max_context_tokens``, no genera.
+
+        Args:
+            task: Tarea con ``problem`` y, opcionalmente, ``forced_segmentation`` (``scheme`` y ``spans``).
+
+        Returns:
+            Diccionario con los tokens de entrada y el hash del prompt, más ``status``. Con ``context_overflow``
+            añade el motivo; con ``generated`` añade tokens y texto generados, ``finish_reason``, tiempos, tokens
+            por segundo y picos de memoria CUDA.
+
+        Raises:
+            ValueError: Si la segmentación forzada no puede aplicarse (ver ``force_prompt``).
+        """
         start = time.perf_counter()
         # Un único mensaje user evita diferencias de instrucciones entre brazos/datasets.
         message = self.config['prompt'] + task['problem']
@@ -127,6 +181,7 @@ class TransformersBackend:
                 'model_load_seconds': self.load_seconds}
 
     def close(self) -> None:
+        """Libera el modelo y vacía la caché de CUDA si se usó GPU."""
         del self.model
         gc.collect()
         if self.device == 'cuda':

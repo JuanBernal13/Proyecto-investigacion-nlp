@@ -31,6 +31,14 @@ plt.rcParams.update({'font.size': 10, 'axes.edgecolor': GRID, 'axes.labelcolor':
 
 
 def pp(c: dict) -> tuple[float, float, float]:
+    """Convierte un contraste en puntos porcentuales.
+
+    Args:
+        c: Contraste con ``estimate`` y ``ci95`` (proporciones).
+
+    Returns:
+        Tupla ``(estimación, límite inferior, límite superior)`` del IC 95 %, en puntos porcentuales.
+    """
     return 100 * c['estimate'], 100 * c['ci95'][0], 100 * c['ci95'][1]
 
 
@@ -67,6 +75,14 @@ def forest(ax, rows, xlim, margin=5.0):
 
 
 def main() -> int:
+    """Punto de entrada: genera las figuras 1 a 3 en ``docs/figuras_v2``.
+
+    Returns:
+        Código de salida: 0 si se escribieron las figuras.
+
+    Raises:
+        SystemExit: Si el directorio de salida ya existe.
+    """
     if OUT.exists():
         raise SystemExit(f'{OUT} ya existe')
     conf = json.loads((ROOT / 'results/analysis_v2/results.json').read_text(encoding='utf-8'))

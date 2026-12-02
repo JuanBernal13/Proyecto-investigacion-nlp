@@ -75,6 +75,26 @@ def _token_range(offsets: Sequence[tuple[int, int]], start: int, end: int) -> li
 
 def measure_task(tokenizer: Any, config: dict[str, Any], task: dict[str, Any],
                  spans: Sequence[tuple[int, int]]) -> dict[str, Any]:
+    """Mide la tokenización de los enteros aprobados de una variante, sin generar texto.
+
+    Renderiza el prompt con la plantilla de chat, localiza los tokens de cada intervalo y, si la tarea trae
+    ``forced_segmentation``, mide los bloques forzados en lugar de los canónicos.
+
+    Args:
+        tokenizer: Tokenizador de Hugging Face con offsets de caracteres.
+        config: Configuración con ``prompt``, ``chat_template_kwargs``, ``max_new_tokens`` y ``max_context_tokens``.
+        task: Variante con ``variant_id``, ``id``, ``dataset``, ``condition``, ``applicable``, ``problem`` y,
+            opcionalmente, ``forced_segmentation``.
+        spans: Intervalos ``(inicio, fin)`` de los enteros en el texto de la variante.
+
+    Returns:
+        Solo la identidad de la variante si no es aplicable; si lo es, añade tokens de entrada y del problema,
+        ``fits_context``, el perfil de cada número (``numbers``) y totales agregados (``totals``).
+
+    Raises:
+        ValueError: Si renderizar y codificar no reproduce los tokens de la plantilla, si el mensaje no aparece
+            una sola vez en la plantilla o si los tokens no reproducen algún entero.
+    """
     identity = {k: task[k] for k in ('variant_id', 'id', 'dataset', 'condition', 'applicable')}
     if not task['applicable']:
         return identity

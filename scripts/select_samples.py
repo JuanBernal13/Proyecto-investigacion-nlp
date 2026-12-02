@@ -30,6 +30,16 @@ CODE = ('scripts/select_samples.py', 'src/study/sampling.py', 'src/study/sources
 
 
 def compute(root: Path) -> tuple[dict[str, list[dict[str, Any]]], dict[str, Any]]:
+    """Calcula las muestras A, B y la auditoría de desarrollo, y su reparto entre revisores.
+
+    Args:
+        root: Raíz del repositorio; de ahí se leen ``configs/study.json`` y ``salida/pilot_40_prompts.jsonl``.
+
+    Returns:
+        Tupla ``(files, description)``. ``files`` asigna a cada nombre de archivo de salida sus filas
+        (muestras y asignaciones). ``description`` contiene el resumen, los SHA-256 de las fuentes y los
+        hashes del código que determina la selección.
+    """
     config = json.loads((root / 'configs/study.json').read_text(encoding='utf-8'))
     pools = load_all(root, config['sources'])
     with (root / 'salida/pilot_40_prompts.jsonl').open(encoding='utf-8') as stream:
@@ -49,17 +59,43 @@ def compute(root: Path) -> tuple[dict[str, list[dict[str, Any]]], dict[str, Any]
 
 
 def write_jsonl(path: Path, rows: list[dict[str, Any]]) -> None:
+    """Escribe filas como JSON Lines en un archivo que no debe existir.
+
+    Args:
+        path: Ruta del archivo; se abre en modo exclusivo, así que falla si ya existe.
+        rows: Filas a serializar, una por línea, en UTF-8 y sin escapar caracteres no ASCII.
+
+    Raises:
+        FileExistsError: Si ``path`` ya existe.
+    """
     with path.open('x', encoding='utf-8', newline='\n') as stream:
         for row in rows:
             stream.write(json.dumps(row, ensure_ascii=False) + '\n')
 
 
 def read_jsonl(path: Path) -> list[dict[str, Any]]:
+    """Lee un archivo JSON Lines, ignorando las líneas en blanco.
+
+    Args:
+        path: Ruta del archivo.
+
+    Returns:
+        Lista con un diccionario por línea no vacía.
+    """
     with path.open(encoding='utf-8') as stream:
         return [json.loads(line) for line in stream if line.strip()]
 
 
 def main() -> int:
+    """Punto de entrada: genera las muestras o verifica un directorio ya generado.
+
+    Con ``--output-dir`` escribe muestras, asignaciones y ``manifest.json`` en un directorio nuevo. Con
+    ``--verify-dir`` recalcula todo y comprueba que coincide con el manifiesto y con los hashes guardados.
+    Cualquier excepción se informa como JSON por stderr.
+
+    Returns:
+        Código de salida: 0 si se escribió o verificó correctamente, 1 si hubo un error.
+    """
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument('--output-dir', type=Path)

@@ -36,11 +36,28 @@ CODE = ('scripts/prepare_study.py', 'src/study/prepare.py', 'src/study/sources.p
 
 
 def read_jsonl(path: Path) -> list[dict[str, Any]]:
+    """Lee un archivo JSON Lines ignorando las líneas en blanco.
+
+    Args:
+        path: Ruta del archivo.
+
+    Returns:
+        Lista de registros, uno por línea no vacía.
+    """
     with path.open(encoding='utf-8') as stream:
         return [json.loads(line) for line in stream if line.strip()]
 
 
 def write_jsonl(path: Path, rows: list[dict[str, Any]]) -> None:
+    """Escribe registros como JSON Lines en un archivo nuevo.
+
+    Args:
+        path: Ruta del archivo; debe no existir (se abre en modo ``x``).
+        rows: Registros a escribir, uno por línea.
+
+    Raises:
+        FileExistsError: Si ``path`` ya existe.
+    """
     with path.open('x', encoding='utf-8', newline='\n') as stream:
         for row in rows:
             stream.write(json.dumps(row, ensure_ascii=False) + '\n')
@@ -59,10 +76,28 @@ def token_deltas(root: Path) -> tuple[Any, dict[str, str]]:
             raise RuntimeError(f"Tokenizador de {model['id']} ausente de la caché local (ver README)") from exc
 
     def count(tokenizer: Any, text: str) -> int:
+        """Cuenta los tokens del prompt de inferencia más el texto, con la plantilla de chat del modelo.
+
+        Args:
+            tokenizer: Tokenizador de Hugging Face del modelo.
+            text: Enunciado que se concatena al prompt de ``configs/inference.json``.
+
+        Returns:
+            Número de tokens, incluido el prompt de generación.
+        """
         return len(tokenizer.apply_chat_template([{'role': 'user', 'content': config['prompt'] + text}], tokenize=True,
                                                  add_generation_prompt=True, **config['chat_template_kwargs']))
 
     def deltas(original: str, tagged: str) -> list[int]:
+        """Calcula la diferencia de tokens entre el enunciado etiquetado y el original en cada tokenizador.
+
+        Args:
+            original: Texto del enunciado original (condición O).
+            tagged: Texto del enunciado con los números segmentados (condición B).
+
+        Returns:
+            Lista con ``tokens(tagged) - tokens(original)``, en el orden de los modelos de ``configs/models.json``.
+        """
         return [count(t, tagged) - count(t, original) for t in tokenizers]
 
     fingerprints = {m['id']: hashlib.sha256(t.backend_tokenizer.to_str().encode('utf-8')).hexdigest()
@@ -71,6 +106,17 @@ def token_deltas(root: Path) -> tuple[Any, dict[str, str]]:
 
 
 def compute(root: Path, allow_drafts: bool, run_id: str) -> dict[str, Any]:
+    """Reconstruye en memoria los conjuntos A y B, los problemas incluidos y los hashes de entrada.
+
+    Args:
+        root: Raíz del repositorio.
+        allow_drafts: Si es verdadero, admite revisiones en borrador (ensayo no confirmatorio).
+        run_id: Identificador de la ejecución que se anota en las filas.
+
+    Returns:
+        Diccionario con ``sets``, ``summary``, ``prompts``, ``gold``, ``input_hashes``, ``tokenizers``,
+        ``source_sha256`` y ``drafts_used``.
+    """
     study = json.loads((root / 'configs/study.json').read_text(encoding='utf-8'))
     evaluation = json.loads((root / 'configs/evaluation.json').read_text(encoding='utf-8'))
     samples_dir = root / study['samples_dir']
@@ -100,6 +146,19 @@ def compute(root: Path, allow_drafts: bool, run_id: str) -> dict[str, Any]:
 
 
 def write(root: Path, name: str, allow_drafts: bool) -> dict[str, Any]:
+    """Genera los conjuntos del estudio en ``generated_dir/<name>`` y su registro de preparación sin texto.
+
+    Args:
+        root: Raíz del repositorio.
+        name: Nombre de la preparación.
+        allow_drafts: Si es verdadero, admite revisiones en borrador (no confirmatorio).
+
+    Returns:
+        Estado ``written``, rutas de salida y registro, y el resumen sin ``excluded_ids``.
+
+    Raises:
+        ValueError: Si ya existe la salida o el registro de ``name``.
+    """
     study = json.loads((root / 'configs/study.json').read_text(encoding='utf-8'))
     output = root / study['generated_dir'] / name
     record = root / 'data/study/prepared' / f'{name}.json'
@@ -153,6 +212,11 @@ def verify(root: Path, name: str) -> dict[str, Any]:
 
 
 def main() -> int:
+    """Punto de entrada de la línea de comandos: escribe (``--name``) o verifica (``--verify``) una preparación.
+
+    Returns:
+        0 si termina bien; 1 si falla (el error se imprime en stderr como JSON).
+    """
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument('--name')

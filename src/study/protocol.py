@@ -23,10 +23,28 @@ LOCKED_GLOBS = ('docs/plan_de_analisis.md', 'configs/*.json', 'src/**/*.py', 'sc
 
 
 def sha256(path: Path) -> str:
+    """Calcula el SHA-256 de un archivo.
+
+    Args:
+        path: Ruta del archivo.
+
+    Returns:
+        Hash hexadecimal del contenido.
+    """
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
 def locked_files(root: Path, prepared: str) -> list[str]:
+    """Lista los archivos que fija la congelación del protocolo.
+
+    Args:
+        root: Raíz del repositorio.
+        prepared: Nombre del conjunto preparado, cuyo registro también se bloquea.
+
+    Returns:
+        Rutas relativas (con ``/``) ordenadas que cumplen ``LOCKED_GLOBS``, más el registro preparado y sin
+        el propio archivo de bloqueo.
+    """
     files = {str(p.relative_to(root)).replace('\\', '/') for pattern in LOCKED_GLOBS for p in root.glob(pattern) if p.is_file()}
     files.discard(LOCK)
     files.add(f'data/study/prepared/{prepared}.json')
@@ -34,6 +52,16 @@ def locked_files(root: Path, prepared: str) -> list[str]:
 
 
 def status(root: Path) -> dict[str, Any]:
+    """Comprueba si el protocolo está congelado.
+
+    Args:
+        root: Raíz del repositorio.
+
+    Returns:
+        ``{'frozen': False, ...}`` si no hay archivo de bloqueo. Si lo hay, ``frozen`` es True solo si todos
+        los archivos bloqueados existen con el mismo hash y no hay archivos nuevos que deban bloquearse; incluye
+        ``prepared``, ``frozen_at``, los primeros 20 ``changed`` y ``new_unlocked_files``, y ``reason``.
+    """
     path = root / LOCK
     if not path.is_file():
         return {'frozen': False, 'reason': 'sin archivo de bloqueo'}
@@ -62,6 +90,14 @@ def verify_study_set(root: Path, directory: Path) -> dict[str, Any]:
 
 
 def manifest_of(directory: Path) -> dict[str, Any]:
+    """Lee el ``manifest.json`` de un conjunto.
+
+    Args:
+        directory: Carpeta del conjunto.
+
+    Returns:
+        Contenido del manifiesto.
+    """
     return json.loads((directory / 'manifest.json').read_text(encoding='utf-8'))
 
 

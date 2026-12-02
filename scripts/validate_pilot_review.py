@@ -16,6 +16,15 @@ from diagnose import ROOT, inspect_data, read_jsonl, sha256
 
 
 def require(condition: bool, message: str) -> None:
+    """Lanza un error de validación si no se cumple una condición.
+
+    Args:
+        condition: Condición que debe ser verdadera.
+        message: Mensaje del error si la condición es falsa.
+
+    Raises:
+        ValueError: Si ``condition`` es falsa.
+    """
     if not condition:
         raise ValueError(message)
 
@@ -150,6 +159,18 @@ def validate_review(
 
 
 def inspect_review(root: Path) -> dict[str, Any]:
+    """Valida la revisión del piloto y arma el informe con hashes y resumen.
+
+    Args:
+        root: Raíz del repositorio; de ahí se leen la configuración, la política y los archivos del piloto.
+
+    Returns:
+        Diccionario con marca de tiempo, estado, hashes de los originales y de la revisión, solapamiento con
+        el conjunto reservado y el resumen de ``validate_review``.
+
+    Raises:
+        ValueError: Si la revisión o la auditoría no superan la validación.
+    """
     config = json.loads((root / 'configs/environment.json').read_text(encoding='utf-8'))
     policy_path = root / 'configs/pilot_review_policy.json'
     policy = json.loads(policy_path.read_text(encoding='utf-8'))
@@ -169,6 +190,14 @@ def inspect_review(root: Path) -> dict[str, Any]:
 
 
 def main() -> int:
+    """Punto de entrada: valida el registro de revisión e imprime (y opcionalmente guarda) el informe.
+
+    Con ``--output`` guarda además el JSON en un archivo nuevo, con creación exclusiva. Cualquier excepción
+    se informa como JSON por stderr.
+
+    Returns:
+        Código de salida: 0 si la validación termina bien, 1 si hubo un error.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', type=Path, help='JSON nuevo; nunca sobrescribe')
     args = parser.parse_args()

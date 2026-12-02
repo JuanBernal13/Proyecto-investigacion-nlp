@@ -17,6 +17,14 @@ from src.transformations.core import require
 
 
 def sha256(path: Path) -> str:
+    """Calcula el SHA-256 de un archivo leyéndolo por bloques de 1 MiB.
+
+    Args:
+        path: Ruta del archivo.
+
+    Returns:
+        Hash hexadecimal del contenido.
+    """
     digest = hashlib.sha256()
     with path.open('rb') as stream:
         for block in iter(lambda: stream.read(1 << 20), b''):
@@ -25,11 +33,27 @@ def sha256(path: Path) -> str:
 
 
 def math_level(value: Any) -> int | None:
+    """Extrae el nivel de dificultad de MATH.
+
+    Args:
+        value: Valor del campo de nivel (por ejemplo ``Level 3``).
+
+    Returns:
+        El primer dígito entre 1 y 5 encontrado como entero, o None si no hay ninguno.
+    """
     match = re.search(r'[1-5]', str(value))
     return int(match.group()) if match else None
 
 
 def has_asy(text: str) -> bool:
+    """Indica si un texto contiene código de figuras ``[asy]``.
+
+    Args:
+        text: Enunciado del problema.
+
+    Returns:
+        True si aparece ``[asy]`` o ``[/asy]``, sin distinguir mayúsculas.
+    """
     return '[asy]' in text.lower() or '[/asy]' in text.lower()
 
 
@@ -62,4 +86,16 @@ def normalized(text: str) -> str:
 
 
 def load_all(root: Path, sources: dict[str, dict[str, Any]]) -> dict[str, list[dict[str, Any]]]:
+    """Carga todas las fuentes verificadas.
+
+    Args:
+        root: Raíz del repositorio.
+        sources: Especificación de cada fuente por nombre (ver ``records``).
+
+    Returns:
+        Lista de problemas de cada fuente, por nombre.
+
+    Raises:
+        ValueError: Si alguna fuente falta, su hash o tamaño no coincide, o GSM8K carece de referencia final.
+    """
     return {name: list(records(root, name, spec)) for name, spec in sources.items()}

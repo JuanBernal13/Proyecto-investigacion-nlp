@@ -28,10 +28,29 @@ from src.study.protocol import LOCK, locked_files, sha256, status, verify_study_
 
 
 def load(path: str) -> Any:
+    """Lee un archivo JSON del repositorio.
+
+    Args:
+        path: Ruta relativa a la raíz del repositorio.
+
+    Returns:
+        El contenido decodificado.
+    """
     return json.loads((ROOT / path).read_text(encoding='utf-8'))
 
 
 def requirements(prepared: str | None) -> dict[str, dict[str, Any]]:
+    """Evalúa los cinco requisitos para congelar el protocolo.
+
+    Cubre revisiones humanas, conjunto preparado, comprobación previa en GPU de cada modelo, coherencia de
+    ``bf16_models`` y validación del análisis. Los errores al evaluar un requisito se informan, no se propagan.
+
+    Args:
+        prepared: Nombre del conjunto preparado, o ``None`` si no se indicó (el requisito 2 falla).
+
+    Returns:
+        Diccionario requisito -> ``{"ok": bool, "detail": ...}``.
+    """
     out: dict[str, dict[str, Any]] = {}
     try:
         import review_tool
@@ -73,6 +92,12 @@ def requirements(prepared: str | None) -> dict[str, dict[str, Any]]:
 
 
 def main() -> int:
+    """Comprueba los requisitos de congelación y, con ``--freeze``, escribe el archivo de bloqueo.
+
+    Returns:
+        Código de salida del proceso. Con ``--check``: 0 si todo está listo, 2 si no. Con ``--freeze``: 0 si
+        se congeló, 1 si faltan requisitos o el bloqueo ya existe.
+    """
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument('--check', action='store_true')

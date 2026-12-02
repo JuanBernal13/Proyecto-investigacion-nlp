@@ -35,6 +35,15 @@ CONDITIONS = ('O', 'B', 'N', 'D', 'W')
 
 
 def input_paths(root: Path) -> list[Path]:
+    """Lista los archivos de entrada que determinan conditions_v2.
+
+    Args:
+        root: Raíz del repositorio.
+
+    Returns:
+        Rutas del manifiesto, entradas y auditorías de conditions_v1, del manifiesto y archivos de
+        tokenization_v1 y del código de esta preparación.
+    """
     manifest = json.loads((root / TOKENIZATION / 'manifest.json').read_text(encoding='utf-8'))
     paths = [root / V1 / name for name in ('manifest.json', INPUTS, AUDITS)]
     paths += [root / TOKENIZATION / 'manifest.json'] + [root / TOKENIZATION / e['file'] for e in manifest['models'].values()]
@@ -57,6 +66,20 @@ def token_deltas(root: Path) -> dict[str, list[int]]:
 
 
 def build(root: Path, run_id: str) -> tuple[list[dict[str, Any]], list[dict[str, Any]], dict[str, Any]]:
+    """Reconstruye en memoria las entradas y auditorías de conditions_v2.
+
+    Copia O, B, N y D de conditions_v1 y reemplaza W por la variante emparejada en tokens con B.
+
+    Args:
+        root: Raíz del repositorio.
+        run_id: Identificador de ejecución que se asigna a cada registro.
+
+    Returns:
+        Tupla con las entradas, las auditorías y el resumen por conjunto de datos.
+
+    Raises:
+        ValueError: Si conditions_v1 o tokenization_v1 están alterados o desalineados.
+    """
     base = verify_artifacts(root, root / V1)
     inputs1, audits1 = read_jsonl(root / V1 / INPUTS), read_jsonl(root / V1 / AUDITS)
     deltas = token_deltas(root)
@@ -95,10 +118,30 @@ def build(root: Path, run_id: str) -> tuple[list[dict[str, Any]], list[dict[str,
 
 
 def hashes(root: Path) -> dict[str, str]:
+    """Calcula el SHA-256 de todas las entradas de conditions_v2.
+
+    Args:
+        root: Raíz del repositorio.
+
+    Returns:
+        Diccionario ruta relativa (con ``/``) -> hash.
+    """
     return {str(p.relative_to(root)).replace('\\', '/'): sha256(p) for p in input_paths(root)}
 
 
 def prepare(root: Path, output: Path) -> dict[str, Any]:
+    """Genera conditions_v2 en un directorio nuevo.
+
+    Args:
+        root: Raíz del repositorio.
+        output: Directorio de salida, que no debe existir.
+
+    Returns:
+        El manifiesto escrito en ``manifest.json``.
+
+    Raises:
+        ValueError: Si el directorio de salida ya existe o fallan las comprobaciones de ``build``.
+    """
     require(not output.exists(), f'{output} ya existe; usar un directorio nuevo')
     run_id = f'conditions-v2-{uuid4()}'
     inputs, audits, summary = build(root, run_id)
@@ -118,6 +161,18 @@ def prepare(root: Path, output: Path) -> dict[str, Any]:
 
 
 def verify_v2(root: Path, output: Path) -> dict[str, Any]:
+    """Verifica conditions_v2 reconstruyéndolo y comparándolo con los archivos guardados.
+
+    Args:
+        root: Raíz del repositorio.
+        output: Directorio de conditions_v2.
+
+    Returns:
+        Resumen con ``run_id``, estado ``verified`` y el resumen del manifiesto.
+
+    Raises:
+        ValueError: Si el manifiesto es incompatible, cambió una entrada o salida, o la reconstrucción difiere.
+    """
     require(not (output / 'failure.json').exists(), 'Lote marcado como fallido')
     manifest = json.loads((output / 'manifest.json').read_text(encoding='utf-8'))
     require(manifest['schema_version'] == 2 and manifest['status'] == 'completed_with_pending_human_audit'
@@ -139,6 +194,11 @@ def verify_conditions(root: Path, directory: Path) -> dict[str, Any]:
 
 
 def main() -> int:
+    """Prepara (``--output-dir``) o verifica (``--verify-dir``) conditions_v2.
+
+    Returns:
+        Código de salida del proceso: 0 si termina bien, 1 si ocurre un error.
+    """
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument('--output-dir', type=Path)

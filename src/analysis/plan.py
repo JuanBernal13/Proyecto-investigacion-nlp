@@ -19,11 +19,29 @@ from src.transformations.core import require
 
 
 def _models(frame: pd.DataFrame, order: Sequence[str], family: str) -> list[str]:
+    """Lista los modelos presentes de una familia respetando el orden dado.
+
+    Args:
+        frame: Tabla de análisis.
+        order: Orden deseado de los modelos.
+        family: Familia de tokenizador (``chunked`` o ``digit``).
+
+    Returns:
+        Los modelos de ``order`` que aparecen en ``frame`` con esa familia.
+    """
     present = set(frame.loc[frame['family'] == family, 'model'])
     return [m for m in order if m in present]
 
 
 def _equal(columns: Sequence[tuple[str, ...]]) -> list[float]:
+    """Reparte pesos iguales entre las columnas de un contraste.
+
+    Args:
+        columns: Columnas del contraste (modelo, o modelo y estrato).
+
+    Returns:
+        Lista con ``1 / len(columns)`` repetido por columna.
+    """
     return [1 / len(columns)] * len(columns)
 
 
@@ -42,7 +60,26 @@ def _strata_difference(columns: Sequence[tuple[str, ...]], first: str, second: s
 
 
 class Runner:
+    """Ejecuta las pruebas del plan de análisis sobre una tabla ya cargada.
+
+    Attributes:
+        frame: Tabla de análisis.
+        config: Configuración del análisis (semilla, réplicas, umbrales, supuestos de potencia).
+        chunked: Modelos de bloques presentes, en el orden dado.
+        digit: Modelos de control (un dígito) presentes, en el orden dado.
+        all: Modelos de bloques seguidos de los de control.
+    """
     def __init__(self, frame: pd.DataFrame, config: dict[str, Any], order: Sequence[str]) -> None:
+        """Prepara el ejecutor y separa los modelos por familia.
+
+        Args:
+            frame: Tabla de análisis (ver ``src.analysis.data``).
+            config: Configuración del análisis; su ``schema_version`` debe ser 1.
+            order: Orden de presentación de los modelos.
+
+        Raises:
+            ValueError: Si la versión del esquema no es 1 o no hay modelos de bloques en ``frame``.
+        """
         require(config['schema_version'] == 1, 'Configuración de análisis incompatible')
         self.frame, self.config = frame, config
         self.chunked = _models(frame, order, 'chunked')
@@ -52,6 +89,18 @@ class Runner:
 
     def run_contrast(self, label: str, pairs: Paired, weights: Sequence[float], test: str,
                      arms: tuple[str, str]) -> dict[str, Any]:
+        """Calcula un contraste con los parámetros de la configuración y anota los brazos comparados.
+
+        Args:
+            label: Etiqueta del contraste (también siembra los generadores aleatorios).
+            pairs: Pares problema × columna.
+            weights: Un peso por columna de ``pairs``.
+            test: ``permutation`` o ``bootstrap``, prueba usada para el valor p.
+            arms: Brazos (a, b) comparados, guardados en el resultado.
+
+        Returns:
+            Resultado de ``contrast`` con la clave ``arms`` rellena.
+        """
         c = self.config
         out = contrast(pairs, weights, seed=c['seed'], label=label, n_boot=c['n_bootstrap'],
                        n_perm=c['n_permutations'], margin=c['equivalence_margin'], test=test)
@@ -60,6 +109,20 @@ class Runner:
 
     # --- hipótesis -----------------------------------------------------------------------------
     def h1(self, frame: pd.DataFrame, outcome: str = 'y_strict', label: str = 'H1') -> dict[str, Any]:
+        """H1: efecto de S_R2L frente a O en los modelos de bloques, con prueba de permutación.
+
+        Args:
+            frame: Tabla sobre la que se contrasta (puede ser un subconjunto o una variante de sensibilidad).
+            outcome: Columna de resultado a usar.
+            label: Etiqueta del contraste.
+
+        Returns:
+            Contraste con peso igual por modelo de bloques, más la regresión logística condicional en
+            ``conditional_logit``.
+
+        Raises:
+            ValueError: Si ``frame`` no tiene filas de esos modelos y brazos.
+        """
         pairs = paired(frame, 'O', 'S_R2L', self.chunked, outcome)
         out = self.run_contrast(label, pairs, _equal(pairs.columns), 'permutation', ('O', 'S_R2L'))
         out['conditional_logit'] = conditional_logit(pairs)
@@ -67,6 +130,23 @@ class Runner:
 
     def interaction(self, label: str, frame: pd.DataFrame, arms: tuple[str, str],
                     outcome: str = 'y_strict') -> dict[str, Any]:
+        """Contraste de interacción (diferencia de diferencias) entre modelos de bloques y controles.
+
+        Es la estructura de H2 (brazos B y N) y H4 (brazos B y D).
+
+        Args:
+            label: Etiqueta del contraste.
+            frame: Tabla sobre la que se contrasta.
+            arms: Brazos (a, b) comparados.
+            outcome: Columna de resultado a usar.
+
+        Returns:
+            Contraste por bootstrap con ``conditional_logit`` y término brazo × familia. Si no hay modelos de control,
+            un diccionario con ``status`` igual a ``not_estimable``.
+
+        Raises:
+            ValueError: Si ``frame`` no tiene filas para esos brazos y modelos.
+        """
         if not self.digit:
             return {'label': label, 'status': 'not_estimable', 'p': None, 'reason': 'sin modelos de control'}
         pairs = paired(frame, *arms, self.all, outcome)
@@ -75,12 +155,30 @@ class Runner:
         return out
 
     def h3(self) -> dict[str, Any]:
+        """H3: efecto de S_1D frente a O en los modelos de bloques, con prueba de permutación.
+
+        Returns:
+            Contraste con peso igual por modelo de bloques y su regresión logística condicional.
+
+        Raises:
+            ValueError: Si no hay filas para esos brazos y modelos.
+        """
         pairs = paired(self.frame, 'O', 'S_1D', self.chunked)
         out = self.run_contrast('H3', pairs, _equal(pairs.columns), 'permutation', ('O', 'S_1D'))
         out['conditional_logit'] = conditional_logit(pairs)
         return out
 
     def h5(self) -> dict[str, Any]:
+        """H5: heterogeneidad del efecto de S_R2L frente a O entre los dos modelos de bloques.
+
+        Returns:
+            Contraste por bootstrap de la diferencia entre el primer y el segundo modelo de bloques, con la regresión
+            logística condicional de brazo × modelo. Si no hay exactamente dos modelos de bloques, un diccionario con
+            ``status`` igual a ``not_estimable``.
+
+        Raises:
+            ValueError: Si no hay filas para esos brazos y modelos.
+        """
         if len(self.chunked) != 2:
             return {'label': 'H5', 'status': 'not_estimable', 'p': None, 'reason': 'requiere dos modelos de bloques'}
         pairs = paired(self.frame, 'O', 'S_R2L', self.chunked)
@@ -90,6 +188,23 @@ class Runner:
         return out
 
     def strata(self, label: str, frame: pd.DataFrame, by: str, first: str, second: str) -> dict[str, Any]:
+        """Contraste de S_R2L frente a O en bloques, comparando dos estratos (H6, o S3 por origen).
+
+        Args:
+            label: Etiqueta del contraste.
+            frame: Tabla sobre la que se contrasta.
+            by: Columna que define los estratos (por ejemplo ``dataset`` u ``origin``).
+            first: Estrato cuyo efecto se resta en primer lugar.
+            second: Estrato cuyo efecto se resta en segundo lugar.
+
+        Returns:
+            Contraste por bootstrap de (efecto en ``first``) − (efecto en ``second``), con el efecto por estrato en
+            ``by_stratum``. Si falta alguno de los dos estratos, un diccionario con ``status`` igual a
+            ``not_estimable``.
+
+        Raises:
+            ValueError: Si ``frame`` no tiene filas para esos brazos y modelos.
+        """
         pairs = paired(frame, 'O', 'S_R2L', self.chunked, by=by)
         present = {c[1] for c, n in zip(pairs.columns, pairs.complete().sum(axis=0)) if n}
         if not {first, second} <= present:
@@ -105,6 +220,18 @@ class Runner:
 
     # --- descriptivos, calidad, sensibilidad ---------------------------------------------------
     def per_model(self, label: str, arms: tuple[str, str]) -> dict[str, Any]:
+        """Contraste descriptivo de dos brazos por separado en cada modelo.
+
+        Args:
+            label: Prefijo de la etiqueta; cada contraste se etiqueta ``label:modelo``.
+            arms: Brazos (a, b) comparados.
+
+        Returns:
+            Diccionario modelo -> contraste por bootstrap.
+
+        Raises:
+            ValueError: Si algún modelo no tiene filas para esos brazos.
+        """
         out = {}
         for model in self.all:
             pairs = paired(self.frame, *arms, [model])
@@ -112,6 +239,15 @@ class Runner:
         return out
 
     def quality(self) -> dict[str, Any]:
+        """Indicadores de calidad: fallos de generación, indeterminados, límite de tokens y exactitud.
+
+        Todos se calculan por modelo y condición sobre las filas aplicables.
+
+        Returns:
+            Diccionario con las tasas de fallo, el umbral y los pares (modelo:condición) de los brazos de H1 y H2 que
+            lo superan (``failure_bounds_required``), la tasa de indeterminados con las alertas por diferencia entre
+            brazos, la tasa de llegada al límite de tokens, la exactitud con su tamaño y el recuento de duplicados.
+        """
         f = self.frame[self.frame['applicable']]
         generated = f[~f['missing']]
         failure = f.groupby(['model', 'condition'])['missing'].mean()
@@ -130,6 +266,14 @@ class Runner:
                     flags.append({'model': m, 'arms': [a, b], 'indeterminate_rates': [float(ra), float(rb)]})
 
         def table(series: pd.Series) -> dict[str, dict[str, float]]:
+            """Reorganiza una serie indexada por (modelo, condición) en un diccionario anidado.
+
+            Args:
+                series: Serie con índice (modelo, condición).
+
+            Returns:
+                Diccionario modelo -> condición -> valor como float, para todos los modelos de la ejecución.
+            """
             return {m: {c: float(v) for (mm, c), v in series.items() if mm == m} for m in self.all}
 
         return {'duplicate_generations': self.frame.attrs.get('duplicates'),
@@ -159,6 +303,16 @@ class Runner:
         return out
 
     def sensitivity(self, quality: dict[str, Any]) -> dict[str, Any]:
+        """Análisis de sensibilidad S1-S6 del plan.
+
+        Args:
+            quality: Resultado de ``quality``; decide si se calculan las cotas S4.
+
+        Returns:
+            Diccionario con S1 (sin indeterminados), S2 (solo prueba), S3 (brazo por origen), S4 (cotas de fallos, solo
+            si hay brazos por encima del umbral), S5 (sin modelos en bfloat16) y S6 (reglas de formato estrictas de
+            v1.3).
+        """
         out: dict[str, Any] = {
             'S1_excluding_indeterminate': {'H1': self.h1(self.frame, 'y_excl', 'S1:H1'),
                                            'H2': self.interaction('S1:H2', self.frame, ('B', 'N'), 'y_excl')},
@@ -191,6 +345,15 @@ class Runner:
         return out
 
     def power(self, h1: dict[str, Any]) -> dict[str, Any]:
+        """Calcula el efecto mínimo detectable alcanzado por modelo en H1.
+
+        Args:
+            h1: Resultado de ``h1``; se usa su lista ``detail`` por modelo.
+
+        Returns:
+            Diccionario con los supuestos, el número de pares, el MDE y la proporción discordante observada por modelo,
+            y ``target_met``, que indica si todos los MDE alcanzan el efecto objetivo.
+        """
         a = self.config['power_assumptions']
         per_model = {}
         for detail in h1['detail']:
@@ -203,6 +366,16 @@ class Runner:
 
 
 def adjust(results: dict[str, dict[str, Any]], method: str, alpha: float) -> dict[str, Any]:
+    """Ajusta por multiplicidad los valores p de una familia de pruebas, modificando ``results`` in situ.
+
+    Args:
+        results: Resultados por hipótesis; a las que tienen ``p`` se añade ``p_adjusted`` y ``reject``.
+        method: Método de ``statsmodels.stats.multitest.multipletests`` (``holm``, ``fdr_bh``).
+        alpha: Nivel de significación familiar.
+
+    Returns:
+        Resumen con el método, ``alpha``, las hipótesis contrastadas y las no contrastadas (sin valor p).
+    """
     names = [k for k, v in results.items() if v.get('p') is not None]
     if not names:
         return {'method': method, 'tested': [], 'untested': list(results)}
@@ -214,6 +387,20 @@ def adjust(results: dict[str, dict[str, Any]], method: str, alpha: float) -> dic
 
 
 def run(frame: pd.DataFrame, config: dict[str, Any], order: Sequence[str]) -> dict[str, Any]:
+    """Ejecuta el análisis completo del plan sobre la tabla de datos.
+
+    Args:
+        frame: Tabla de análisis (ver ``src.analysis.data``).
+        config: Configuración del análisis.
+        order: Orden de presentación de los modelos.
+
+    Returns:
+        Diccionario con las secciones primary (H1, H2), secondary (H3-H6), multiplicity, descriptive, quality,
+        sensitivity y power.
+
+    Raises:
+        ValueError: Si la configuración es incompatible o no hay modelos de bloques.
+    """
     runner = Runner(frame, config, order)
     primary = {'H1': runner.h1(frame), 'H2': runner.interaction('H2', frame, ('B', 'N'))}
     secondary = {'H3': runner.h3(), 'H4': runner.interaction('H4', frame, ('B', 'D')), 'H5': runner.h5(),

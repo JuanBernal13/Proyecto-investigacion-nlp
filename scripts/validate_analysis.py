@@ -29,6 +29,15 @@ CODE = ('src/analysis/stats.py', 'src/analysis/simulate.py', 'scripts/validate_a
 
 
 def scenarios(problems: int) -> list[dict[str, Any]]:
+    """Define los escenarios de simulación para validar H1 y H2.
+
+    Args:
+        problems: Número de problemas simulados por escenario.
+
+    Returns:
+        Lista de diccionarios con ``name``, ``scenario``, ``arms``, ``models``, ``weights``, ``test``
+        (``permutation`` o ``bootstrap``) y ``null`` (``True`` si el efecto verdadero del contraste es 0).
+    """
     base = Scenario(problems=problems)
     chunked = [m for m, f, _ in base.models if f == 'chunked']
     digit = [m for m, f, _ in base.models if f == 'digit']
@@ -50,6 +59,14 @@ def scenarios(problems: int) -> list[dict[str, Any]]:
 
 
 def main() -> int:
+    """Punto de entrada: simula, mide cobertura y error tipo I, y escribe ``validation.json``.
+
+    Falla si el directorio de salida ya existe. Cada escenario se comprueba contra una tolerancia de
+    2,5 errores Monte Carlo; los resultados parciales se imprimen por stderr.
+
+    Returns:
+        Código de salida: 0 si todas las comprobaciones pasan, 2 si alguna falla, 1 si hubo un error.
+    """
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--output-dir', type=Path, required=True)
     parser.add_argument('--reps', type=int, default=500)

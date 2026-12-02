@@ -16,18 +16,52 @@ INT = re.compile(r'(?<![\d.,])\d+(?![\d]|[.,]\d)')
 
 
 def integers(text: str) -> list[str]:
+    """Extrae los enteros aislados de un texto.
+
+    Args:
+        text: Texto del enunciado.
+
+    Returns:
+        Las cadenas de dígitos que no son parte de un decimal ni están pegadas a comas o puntos de miles.
+    """
     return [m.group() for m in INT.finditer(text)]
 
 
 def r2l_changes(n: str) -> bool:
+    """Indica si la segmentación derecha a izquierda cambia la de un entero.
+
+    Args:
+        n: Cadena de dígitos de un entero.
+
+    Returns:
+        ``True`` si tiene al menos 4 dígitos y su longitud no es múltiplo de 3.
+    """
     return len(n) >= 4 and len(n) % 3 != 0
 
 
 def probable_year(n: str) -> bool:
+    """Indica si un entero parece un año.
+
+    Args:
+        n: Cadena de dígitos de un entero.
+
+    Returns:
+        ``True`` si tiene exactamente 4 dígitos y está entre 1800 y 2099.
+    """
     return len(n) == 4 and 1800 <= int(n) <= 2099
 
 
 def main(argv: list[str]) -> int:
+    """Cuenta, por archivo JSONL, los problemas cuya segmentación cambiaría con S_R2L.
+
+    Imprime una línea JSON por archivo con el total de problemas, los elegibles y los elegibles sin contar años.
+
+    Args:
+        argv: Argumentos de línea de comandos sin el nombre del programa: pares ``RUTA.jsonl CAMPO``.
+
+    Returns:
+        Código de salida del proceso: 1 si los argumentos no son pares (se imprime el uso), 0 en caso contrario.
+    """
     if len(argv) < 2 or len(argv) % 2:
         print(__doc__, file=sys.stderr)
         return 1

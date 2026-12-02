@@ -21,6 +21,17 @@ from src.study.protocol import manifest_of, verify_conditions  # noqa: E402
 
 
 def load_config(root: Path) -> dict[str, Any]:
+    """Carga y valida la configuración de evaluación.
+
+    Args:
+        root: Raíz del repositorio.
+
+    Returns:
+        Contenido de ``configs/evaluation.json``.
+
+    Raises:
+        ValueError: Si las reglas de evaluación son incompatibles o los límites son inválidos.
+    """
     config = json.loads((root / 'configs/evaluation.json').read_text(encoding='utf-8'))
     require(config['schema_version'] == 1
             and config['protocol_frozen'] is False and config['numeric_tolerance'] is None
@@ -39,6 +50,16 @@ def conditions_dir(root: Path) -> Path:
 
 
 def identity(root: Path, config: dict[str, Any]) -> dict[str, Any]:
+    """Construye la identidad de una evaluación para poder detectar cambios al reanudar.
+
+    Args:
+        root: Raíz del repositorio.
+        config: Configuración de evaluación.
+
+    Returns:
+        Diccionario con la configuración, los hashes de las entradas y del código, la versión de Python y
+        las de las dependencias de evaluación.
+    """
     paths = [config['gold_path'], 'configs/evaluation.json', 'scripts/evaluate_results.py',
              'src/evaluation/__init__.py', 'src/evaluation/core.py', 'src/evaluation/worker.py',
              'src/inference/engine.py', 'src/transformations/core.py', 'requirements.lock.txt']
@@ -48,6 +69,18 @@ def identity(root: Path, config: dict[str, Any]) -> dict[str, Any]:
 
 
 def references(root: Path, config: dict[str, Any]) -> dict[str, dict[str, Any]]:
+    """Carga las referencias (respuestas de oro) indexadas por identificador.
+
+    Args:
+        root: Raíz del repositorio.
+        config: Configuración de evaluación con ``gold_path``.
+
+    Returns:
+        Diccionario ``id`` -> fila de referencia.
+
+    Raises:
+        ValueError: Si hay identificadores duplicados.
+    """
     rows = read_jsonl(root / config['gold_path'])
     require(len({r['id'] for r in rows}) == len(rows), 'Referencias duplicadas')
     return {row['id']: row for row in rows}
@@ -55,6 +88,27 @@ def references(root: Path, config: dict[str, Any]) -> dict[str, dict[str, Any]]:
 
 def evaluate_run(source: Path, output: Path, gold: dict[str, dict[str, Any]],
                  config: dict[str, Any], provenance: dict[str, Any], *, resume: bool = False) -> dict[str, Any]:
+    """Evalúa las inferencias de una base SQLite y las guarda en una base de evaluación nueva o reanudada.
+
+    Lee la base de inferencias en solo lectura, valida sus tareas contra las referencias y evalúa cada
+    variante pendiente, guardando cada veredicto al instante. Las variantes no aplicables o sin generación
+    reciben un veredicto sin ejecutar el evaluador.
+
+    Args:
+        source: Base SQLite de inferencias.
+        output: Directorio de salida donde se crea ``evaluation.sqlite3``.
+        gold: Referencias por identificador.
+        config: Configuración de evaluación.
+        provenance: Identidad de la evaluación, que se vincula al hash y la ejecución de la fuente.
+        resume: Si es ``True``, reanuda una evaluación existente en lugar de crear una nueva.
+
+    Returns:
+        Resumen con ``run_id``, estado, conteos por clasificación, ruta de la base y aviso.
+
+    Raises:
+        ValueError: Si la fuente falta o cambia durante la evaluación, hay tareas incompatibles, o la
+            identidad guardada no coincide al reanudar.
+    """
     require(source.is_file(), 'No existe la base de inferencias')
     before = sha256(source)
     reader = sqlite3.connect(source.resolve().as_uri() + '?mode=ro', uri=True)
@@ -136,6 +190,18 @@ def evaluate_run(source: Path, output: Path, gold: dict[str, dict[str, Any]],
 
 
 def check(root: Path, config: dict[str, Any]) -> dict[str, Any]:
+    """Comprueba la compatibilidad del evaluador con las referencias sin ejecutar modelos.
+
+    Verifica las condiciones y evalúa la propia respuesta de referencia de cada problema, que debe
+    clasificarse como correcta.
+
+    Args:
+        root: Raíz del repositorio.
+        config: Configuración de evaluación.
+
+    Returns:
+        Informe con estado ``checked`` o ``check_failed``, la identidad y los resultados de los controles.
+    """
     verify_conditions(root, conditions_dir(root))
     gold = references(root, config)
     controls = []
@@ -151,6 +217,12 @@ def check(root: Path, config: dict[str, Any]) -> dict[str, Any]:
 
 
 def main() -> int:
+    """Punto de entrada: ``--check`` comprueba el evaluador y ``--evaluate`` evalúa una base de inferencias.
+
+    Returns:
+        Código de salida del proceso: 0 si el estado es ``checked`` o ``completed``, 2 si el resultado es
+        otro, 130 si se interrumpe con el teclado y 1 si ocurre un error.
+    """
     parser = argparse.ArgumentParser(description=__doc__)
     action = parser.add_mutually_exclusive_group(required=True)
     action.add_argument('--check', action='store_true')

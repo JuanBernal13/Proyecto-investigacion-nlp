@@ -89,6 +89,18 @@ def extract_prediction(text: str, dataset: str, truncated: bool = False) -> tupl
 
 
 def unwrap_math(text: str) -> str:
+    """Quita delimitadores matemáticos y un \\boxed que abarque toda la respuesta.
+
+    Args:
+        text: Respuesta o referencia en texto.
+
+    Returns:
+        El contenido sin ``$$``, ``$``, ``\\(...\\)`` ni ``\\[...\\]`` exteriores, con el signo menos Unicode
+        sustituido por ``-``, y sin el ``\\boxed{}`` si lo ocupa por completo.
+
+    Raises:
+        ExtractionError: Si el bloque ``\\boxed`` no abarca la respuesta entera.
+    """
     value = text.strip().replace('\N{MINUS SIGN}', '-')
     for left, right in (('$$', '$$'), ('$', '$'), (r'\(', r'\)'), (r'\[', r'\]')):
         if value.startswith(left) and value.endswith(right) and len(value) > len(left)+len(right):
@@ -131,6 +143,15 @@ def numeric_value(text: str) -> Fraction:
 
 
 def indeterminate(reason: str, **details: Any) -> dict[str, Any]:
+    """Construye el resultado de una evaluación que no se puede decidir.
+
+    Args:
+        reason: Motivo por el que es indeterminada.
+        **details: Campos adicionales que se incluyen en el resultado.
+
+    Returns:
+        Diccionario con ``classification`` igual a ``indeterminate``, ``reason`` y ``details``.
+    """
     return {'classification': 'indeterminate', 'reason': reason, **details}
 
 

@@ -47,15 +47,47 @@ CONFIG = json.loads((ROOT / 'configs/analysis.json').read_text(encoding='utf-8')
 
 
 def slug(model: str) -> str:
+    """Convierte un identificador de Hugging Face en nombre de carpeta.
+
+    Args:
+        model: Identificador ``organización/modelo``.
+
+    Returns:
+        El identificador con ``/`` sustituido por ``__``.
+    """
     return model.replace('/', '__')
 
 
 def ro(path: Path) -> sqlite3.Connection:
+    """Abre una base SQLite en modo solo lectura.
+
+    Args:
+        path: Ruta de la base de datos.
+
+    Returns:
+        Conexión de solo lectura a ``path``.
+    """
     return sqlite3.connect(path.resolve().as_uri() + '?mode=ro', uri=True)
 
 
 def run_contrast(label: str, frame: pd.DataFrame, a: str, b: str, models: list[str],
                  outcome: str = 'y_strict') -> dict[str, Any]:
+    """Estima un contraste pareado entre dos condiciones con la función congelada ``contrast``.
+
+    Usa pesos iguales entre modelos, bootstrap y los parámetros de ``configs/analysis.json``.
+
+    Args:
+        label: Etiqueta del contraste (también fija la semilla del remuestreo).
+        frame: Tabla de análisis con una fila por modelo, problema y condición.
+        a: Condición de referencia.
+        b: Condición comparada.
+        models: Modelos incluidos en el contraste.
+        outcome: Columna de resultado binario.
+
+    Returns:
+        Diccionario con ``label``, ``estimate``, ``ci95``, ``ci90``, ``p``, ``equivalent_within_margin`` y
+        ``detail``; las claves ausentes valen ``None``.
+    """
     pairs = paired(frame, a, b, models, outcome)
     out = contrast(pairs, [1 / len(models)] * len(models), seed=CONFIG['seed'], label=label,
                    n_boot=CONFIG['n_bootstrap'], n_perm=CONFIG['n_permutations'],
@@ -83,6 +115,16 @@ def evaluations() -> pd.DataFrame:
 
 
 def outputs(model: str, set_name: str, conditions: set[str]) -> dict[tuple[str, str], str]:
+    """Carga los textos generados por un modelo en el conjunto indicado, para ciertas condiciones.
+
+    Args:
+        model: Identificador del modelo.
+        set_name: Conjunto de muestra (``A`` o ``B``).
+        conditions: Condiciones a conservar.
+
+    Returns:
+        Diccionario ``(problema, condición) -> texto generado`` (cadena vacía si no hay texto).
+    """
     db = ROOT / f'experiments/{PREPARED}/{set_name}/{slug(model)}/results.sqlite3'
     out = {}
     for vid, raw in ro(db).execute('SELECT variant_id, result FROM tasks WHERE result IS NOT NULL'):
@@ -93,12 +135,30 @@ def outputs(model: str, set_name: str, conditions: set[str]) -> dict[tuple[str, 
 
 
 def tokenization(set_name: str, model: str) -> dict[tuple[str, str], dict[str, Any]]:
+    """Carga los registros de tokenización de un modelo en un conjunto.
+
+    Args:
+        set_name: Conjunto de muestra (``A`` o ``B``).
+        model: Identificador del modelo.
+
+    Returns:
+        Diccionario ``(id del problema, condición) -> registro de tokenización``.
+    """
     path = ROOT / f'data/study/generated/{PREPARED}/tokenization_{set_name}/{slug(model)}.jsonl'
     return {(r['id'], r['condition']): r for r in map(json.loads, path.read_text(encoding='utf-8').splitlines())}
 
 
 # --- secciones -------------------------------------------------------------------------------------
 def per_model(table: pd.DataFrame) -> dict[str, Any]:
+    """Calcula los contrastes de H1, H3, N-B, N-O y D-B por separado para cada modelo.
+
+    Args:
+        table: Tabla de análisis filtrada a filas aplicables y no ausentes.
+
+    Returns:
+        Diccionario ``contraste -> modelo -> resultado``, incluida la variante de H1 con formato estricto
+        (``H1_strict_format``).
+    """
     out: dict[str, Any] = {}
     for name, (a, b), models in (('H1_O_vs_S_R2L', ('O', 'S_R2L'), CHUNKED), ('H3_O_vs_S_1D', ('O', 'S_1D'), CHUNKED),
                                  ('N_vs_B', ('B', 'N'), MODELS), ('N_vs_O', ('O', 'N'), MODELS),
@@ -109,6 +169,15 @@ def per_model(table: pd.DataFrame) -> dict[str, Any]:
 
 
 def extraction(ev: pd.DataFrame) -> dict[str, Any]:
+    """Resume la composición de la extracción de respuestas por modelo y condición.
+
+    Args:
+        ev: Evaluaciones, con una fila por modelo, problema y condición aplicable.
+
+    Returns:
+        Diccionario ``modelo -> condición -> métricas`` (``n``, exactitud total y con formato estricto,
+        proporciones de extracción por etiqueta final o laxa, indeterminados y límite de tokens).
+    """
     out: dict[str, Any] = {}
     for (model, condition), g in ev.groupby(['model', 'condition']):
         correct = g['classification'] == 'correct'
@@ -125,6 +194,19 @@ def extraction(ev: pd.DataFrame) -> dict[str, Any]:
 
 
 def origin(table: pd.DataFrame, b_problems: set[str]) -> dict[str, Any]:
+    """Analiza GSM8K del conjunto B por origen (entrenamiento o prueba).
+
+    Calcula la exactitud en O por modelo y origen, H1 dentro de cada origen y la diferencia de cada
+    brazo perturbado (B, N, S_R2L) frente a O, como firma de memorización.
+
+    Args:
+        table: Tabla de análisis filtrada a filas aplicables y no ausentes.
+        b_problems: Identificadores de los problemas del conjunto B.
+
+    Returns:
+        Diccionario con ``O_accuracy_GSM8K_B``, ``H1_GSM8K_by_origin`` y
+        ``perturbation_minus_O_GSM8K_by_origin``.
+    """
     gsm = table[(table['dataset'] == 'GSM8K') & table['problem'].isin(b_problems)]
     acc = (gsm[gsm['condition'] == 'O'].groupby(['model', 'origin'])['y_strict'].agg(['mean', 'count']))
     out: dict[str, Any] = {'O_accuracy_GSM8K_B': {m: {o: {'accuracy': float(acc.loc[(m, o), 'mean']),
@@ -154,6 +236,16 @@ def _numbers(text: str) -> list[str]:
 
 
 def _edit1(a: str, b: str) -> bool:
+    """Indica si dos cadenas están a distancia de edición exactamente 1.
+
+    Args:
+        a: Primera cadena.
+        b: Segunda cadena.
+
+    Returns:
+        ``True`` si difieren en una sustitución, inserción o eliminación; ``False`` si son iguales o están
+        más lejos.
+    """
     if a == b or abs(len(a) - len(b)) > 1:
         return False
     if len(a) == len(b):
@@ -242,6 +334,14 @@ def straddling(table: pd.DataFrame) -> dict[str, Any]:
 
 
 def main() -> int:
+    """Punto de entrada: ejecuta todas las secciones y escribe ``exploratory.json``.
+
+    Returns:
+        Código de salida: 0 si se escribió correctamente.
+
+    Raises:
+        SystemExit: Si el directorio de salida ya existe.
+    """
     if OUT.exists():
         raise SystemExit(f'{OUT} ya existe; usar un directorio nuevo')
     table = pd.read_csv(ROOT / 'results/analysis_v2/analysis_table.csv')

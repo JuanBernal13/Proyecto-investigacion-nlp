@@ -21,6 +21,16 @@ RIGHT_BARRIER = re.compile(r'\s*(?:[.,/-][0-9]|[/^])')
 
 
 def _covered(start: int, end: int, spans: list[tuple[int, int]]) -> bool:
+    """Indica si el intervalo ``[start, end)`` está contenido en alguno de los intervalos dados.
+
+    Args:
+        start: Inicio del intervalo.
+        end: Fin del intervalo (exclusivo).
+        spans: Intervalos ``(inicio, fin)`` de protección.
+
+    Returns:
+        True si algún intervalo de ``spans`` lo contiene por completo.
+    """
     return any(s <= start and end <= e for s, e in spans)
 
 
@@ -61,9 +71,27 @@ def classify(text: str, dataset: str, start: int, end: int, notation: list[tuple
 
 
 def protected_spans(text: str, dataset: str) -> list[dict[str, Any]]:
+    """Calcula los intervalos del texto que W no debe tocar.
+
+    Cubre notación y tablas, fracciones mixtas, todo literal numérico y los grupos número-unidad.
+
+    Args:
+        text: Enunciado del problema.
+        dataset: ``GSM8K`` o ``MATH``; en MATH también se protege la notación ``$...$``.
+
+    Returns:
+        Diccionarios ``start``, ``end``, ``text`` y ``reason`` sin duplicados, ordenados por ``(start, end)``.
+    """
     spans: list[dict[str, Any]] = []
 
     def add(start: int, end: int, reason: str) -> None:
+        """Añade un intervalo protegido si no existe ya uno con los mismos límites.
+
+        Args:
+            start: Inicio del intervalo.
+            end: Fin del intervalo (exclusivo).
+            reason: Motivo de la protección.
+        """
         if not any(s['start'] == start and s['end'] == end for s in spans):
             spans.append({'start': start, 'end': end, 'text': text[start:end], 'reason': reason})
 

@@ -47,6 +47,20 @@ SOURCES = {
 
 
 def get_source(name: str):
+    """Devuelve las filas de una fuente de datos, usando la copia local si su hash es correcto.
+
+    Si no hay copia válida, la descarga probando cada URL hasta que una coincida con el SHA-256 esperado,
+    y la guarda en ``fuentes/``.
+
+    Args:
+        name: Clave en ``SOURCES`` (``GSM8K_train`` o ``MATH_train``).
+
+    Returns:
+        Lista de registros del archivo JSON Lines.
+
+    Raises:
+        RuntimeError: Si ninguna URL permite obtener un archivo con el hash esperado.
+    """
     cfg = SOURCES[name]
     target = ORIG / (name + '.jsonl')
     if target.exists():
@@ -76,27 +90,66 @@ def get_source(name: str):
 
 
 def read_jsonl(path: Path):
+    """Lee un archivo JSON Lines, ignorando las líneas en blanco.
+
+    Args:
+        path: Ruta del archivo.
+
+    Returns:
+        Lista con un diccionario por línea no vacía.
+    """
     with path.open('r', encoding='utf-8') as f:
         return [json.loads(line) for line in f if line.strip()]
 
 
 def write_jsonl(path: Path, rows):
+    """Escribe filas como JSON Lines, sobrescribiendo el archivo si existe.
+
+    Args:
+        path: Ruta del archivo de salida.
+        rows: Filas a serializar, una por línea, en UTF-8.
+    """
     with path.open('w', encoding='utf-8', newline='\n') as f:
         for row in rows:
             f.write(json.dumps(row, ensure_ascii=False) + '\n')
 
 
 def math_level(item):
+    """Extrae el nivel de dificultad (1 a 5) de un registro MATH.
+
+    Args:
+        item: Registro con el campo ``level``.
+
+    Returns:
+        El primer dígito entre 1 y 5 del campo, o ``None`` si no hay ninguno.
+    """
     v = str(item.get('level', ''))
     m = re.search(r'[1-5]', v)
     return int(m.group()) if m else None
 
 
 def math_problem(item):
+    """Devuelve el enunciado de un registro MATH.
+
+    Args:
+        item: Registro MATH.
+
+    Returns:
+        Texto del campo ``problem``, o cadena vacía si falta.
+    """
     return item.get('problem', '')
 
 
 def valid_math(row):
+    """Indica si un registro MATH sirve para el piloto.
+
+    Args:
+        row: Registro MATH.
+
+    Returns:
+        ``True`` si tiene enunciado y respuesta no vacíos y no contiene código Asymptote
+        (``[asy]``).
+    """
     p = math_problem(row)
     # Para el piloto, excluir geometría con imagen ausente y enunciados sin respuesta.
     return bool(p.strip() and str(row.get('answer', '')).strip() and
@@ -104,6 +157,20 @@ def valid_math(row):
 
 
 def sample_math(data):
+    """Selecciona 10 problemas MATH cubriendo niveles 1-5 y priorizando variedad de materias.
+
+    Usa una semilla fija (``SEED``): primero un problema por nivel, luego una representación de cada
+    materia hasta llegar a 10 y, si faltan, problemas con LaTeX fraccional o números de 4 o más dígitos.
+
+    Args:
+        data: Registros de MATH train.
+
+    Returns:
+        Lista de 10 tuplas ``(índice en la fuente, registro)``.
+
+    Raises:
+        RuntimeError: Si no hay problemas válidos para algún nivel o para completar los 10.
+    """
     rng = random.Random(SEED)
     usable = [(i, r) for i, r in enumerate(data) if valid_math(r)]
     picked = []
@@ -112,6 +179,17 @@ def sample_math(data):
     text_seen = set()
 
     def choose(candidates):
+        """Elige al azar un candidato aún no usado y lo registra como seleccionado.
+
+        Excluye índices ya elegidos y enunciados repetidos; actualiza ``picked``, ``ids``, ``used_subject`` y
+        ``text_seen``.
+
+        Args:
+            candidates: Tuplas ``(índice, registro)`` entre las que elegir.
+
+        Returns:
+            ``True`` si se eligió uno; ``False`` si no quedaba ningún candidato válido.
+        """
         valid = [(idx, row) for idx, row in candidates
                  if idx not in ids and math_problem(row) not in text_seen]
         if not valid:
@@ -148,6 +226,17 @@ def sample_math(data):
 
 
 def sample_gsm(data):
+    """Selecciona 30 problemas GSM8K, priorizando los que tienen números de 4 o más dígitos.
+
+    Toma hasta 10 problemas con una cadena de al menos cuatro dígitos y completa hasta 30 con el resto,
+    con semilla ``SEED + 1``. La detección es superficial.
+
+    Args:
+        data: Registros de GSM8K train.
+
+    Returns:
+        Lista de 30 tuplas ``(índice en la fuente, registro)``.
+    """
     rng = random.Random(SEED + 1)
     all_records = [(i, r) for i, r in enumerate(data)
                    if r.get('question', '').strip() and r.get('answer', '').strip()]
@@ -162,6 +251,15 @@ def sample_gsm(data):
 
 
 def main():
+    """Genera el piloto de 40 problemas (30 GSM8K y 10 MATH, solo train) y escribe los archivos en ``salida/``.
+
+    Descarga o verifica las fuentes, muestrea, comprueba los tamaños y escribe prompts, gold, índice CSV,
+    versión legible y procedencia. Sobrescribe los archivos existentes de ``salida/``.
+
+    Raises:
+        AssertionError: Si el tamaño de las fuentes o la composición de la muestra no es la esperada.
+        RuntimeError: Si falla la descarga o falta algún problema válido o su referencia final.
+    """
     gsm = get_source('GSM8K_train')
     math = get_source('MATH_train')
     assert len(gsm) == SOURCES['GSM8K_train']['size'], f'GSM8K: {len(gsm)}'

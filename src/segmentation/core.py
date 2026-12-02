@@ -48,6 +48,19 @@ def approved_spans(b_audit: dict[str, Any], problem: str) -> list[tuple[int, int
 
 
 def changes_segmentation(problem: str, spans: Sequence[tuple[int, int]], scheme: str) -> bool:
+    """Indica si un esquema altera la segmentación canónica de algún entero.
+
+    Args:
+        problem: Texto original del problema.
+        spans: Intervalos ``(inicio, fin)`` de los enteros en ``problem``.
+        scheme: Esquema de bloques (``L2R``, ``R2L`` o ``1D``).
+
+    Returns:
+        True si en algún intervalo los bloques del esquema difieren de los de L2R.
+
+    Raises:
+        ValueError: Si algún intervalo no es un entero ASCII o el esquema es desconocido.
+    """
     return any(chunks(problem[s:e], scheme) != chunks(problem[s:e], 'L2R') for s, e in spans)
 
 
@@ -90,6 +103,17 @@ def force_prompt(tokenizer: Any, config: dict[str, Any], message: str, spec: dic
                  canonical_ids: list[int]) -> tuple[list[int], dict[str, Any]]:
     """Mismo texto, otros tokens: solo cambian los enteros aprobados del problema."""
     def chunk_id(chunk: str) -> int:
+        """Obtiene el identificador del token que representa exactamente un bloque.
+
+        Args:
+            chunk: Texto del bloque de dígitos.
+
+        Returns:
+            Identificador del token en el vocabulario.
+
+        Raises:
+            ValueError: Si el vocabulario no tiene un token que decodifique exactamente a ``chunk``.
+        """
         token_id = tokenizer.convert_tokens_to_ids(chunk)
         require(isinstance(token_id, int) and token_id != tokenizer.unk_token_id
                 and tokenizer.decode([token_id]) == chunk, f'El vocabulario no tiene un token exacto para {chunk!r}')

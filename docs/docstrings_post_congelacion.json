@@ -1,0 +1,182 @@
+{
+  "schema_version": 1,
+  "referencia": "protocol-v1",
+  "commit": "0ac58d2dcf682c51f30f7f97e172ba4cf2cdaad8",
+  "generado_utc": "2026-12-02T01:59:30+00:00",
+  "python": "3.11",
+  "nota": "Docstrings de funciones y clases añadidos en src/ y scripts/ el 2026-12-01, después de ejecutar y analizar el estudio con el código congelado. La huella es el SHA-256 del AST sin esos docstrings (ver exploratory/docstrings_post_congelacion.py).",
+  "archivos": {
+    "scripts/analyze_results.py": {
+      "sha256_congelado": "8ed1ab7910fb3f2c7d7ee817c5f79fe260a7af0e85c6a3238afecaebe163bca3",
+      "huella_sin_docstrings": "60593d3746f5ea1ab86721e9b78a16db160849c5daa9613219e2d5d0f1eef3f0"
+    },
+    "scripts/count_r2l_eligible.py": {
+      "sha256_congelado": "30e9acf90a71f663e8f32192a17ca18cc95d0b1b0991100c38bc20e321388de7",
+      "huella_sin_docstrings": "f3d546373876f8cdac4ebad0de241498c3380ddd023a5a572c2baa41bcf7da5e"
+    },
+    "scripts/diagnose.py": {
+      "sha256_congelado": "ca468a8b43ede4dd1f4f9fa8811e6d84dffadc9e83af5f20949d73d314356fff",
+      "huella_sin_docstrings": "6e549f7f948366cf63b956c3aa49157d306d253ed0a6be15da82b20ad65a49f0"
+    },
+    "scripts/evaluate_results.py": {
+      "sha256_congelado": "f822471f4049b8f742ffdaba7625268228f710b8af688423e33d1a8d106c2029",
+      "huella_sin_docstrings": "6d7baa69c077dfdbc33a6fc49a0eb5b577d385f7361df95a52435220dffbcca2"
+    },
+    "scripts/fetch_sources.py": {
+      "sha256_congelado": "97a40123b62b88317e1eb604487091c5b2173fd5000eac8f8891850557faa46c",
+      "huella_sin_docstrings": "34baaf15dbf6ec8a67de713dd17094e4408ac4f0be2452e5fccda343e8827543"
+    },
+    "scripts/freeze_protocol.py": {
+      "sha256_congelado": "118508d37e689246f7376a25fbe9acdf4f6179799f795a291df2d11e453d5b71",
+      "huella_sin_docstrings": "cb31960e790b6e6705d071fa82d0fd15c6d7a34bcdb1e063727c5b1bd9845683"
+    },
+    "scripts/gpu_preflight.py": {
+      "sha256_congelado": "31f919becd2bcdfdbf28d2539f490861fcba01a2791a5a8fde10f895ff475311",
+      "huella_sin_docstrings": "f6ce94937e82ac280a5dc9897af7cb7097e35e934d84d43f1df2142767e845d9"
+    },
+    "scripts/measure_tokenization.py": {
+      "sha256_congelado": "6787b0ac1775f76126b50fb1de5c8d985b60d3c685dd5595343f62fc1fbb2907",
+      "huella_sin_docstrings": "4e6de1f37658c6216bc17e2cf7bbacd45da5b0918b1636f225c341b79879ee27"
+    },
+    "scripts/power_paired.py": {
+      "sha256_congelado": "4f646c16cd0379bbce373444a12c8c038d7c09a015677fb4c916511de80a3bc5",
+      "huella_sin_docstrings": "b3bda8a0877d8cf33c337166f1b0438bcdc0800b69ce4bf75ddbecf9802e82e8"
+    },
+    "scripts/prepare_conditions_v2.py": {
+      "sha256_congelado": "cdb6d2b13167939c9f69edc48895186838730a155c643aea7b0f969bbab163ef",
+      "huella_sin_docstrings": "a52890bd4818f075b872efc6262074853f038dbcf619329adaf3aa1204fe45ef"
+    },
+    "scripts/prepare_pilot_conditions.py": {
+      "sha256_congelado": "34be108158586f0c7367f662b51b2f43dd9742f0d322e400a0ce820aad610312",
+      "huella_sin_docstrings": "5988b502077254e4cc9edf0303e8ebff5c36e822245e80bbbb8cfffa3cbf161e"
+    },
+    "scripts/prepare_study.py": {
+      "sha256_congelado": "364a69da3a67a640194183506e116f08294118db9186f2d298604699164abe5d",
+      "huella_sin_docstrings": "e0bd29660e7437933d5d839bf8d2f48cbb1b1e90e139340ce799b4d9de9bdd2e"
+    },
+    "scripts/review_tool.py": {
+      "sha256_congelado": "f41c93898075fdb323d7d1ef80b11bd5ec8c122ce0fdfd80324c95c6ceee58f7",
+      "huella_sin_docstrings": "aaef0846a105197b9a853ebe38802c4579565a563df4646674db4881d80896dd"
+    },
+    "scripts/run_inference.py": {
+      "sha256_congelado": "3b776ec20c0e9ed6de3d979c3fecd0626874279e801c7157a8918c5061488643",
+      "huella_sin_docstrings": "1c62b5f74a608b23f13ebe75622d536318a16b0a4ecd0596932b0eb351de6ae9"
+    },
+    "scripts/run_study.py": {
+      "sha256_congelado": "6a49c57533ad1f9675cdf3dd7331f8c81306a63465fccd3241cf09bb36f6c239",
+      "huella_sin_docstrings": "9020d97a91726c3edfdb5dd3baa9264b6de0508811312090eed52a85d7303d25"
+    },
+    "scripts/select_samples.py": {
+      "sha256_congelado": "27778acdf835b3d3d126a84b46eac14a816be8e433e20a6c5f78b3718f4e7b83",
+      "huella_sin_docstrings": "6fd2ffdc1ccd04f989a56bad58d4519c47c7957999c8c42ea38916abe1896408"
+    },
+    "scripts/validate_analysis.py": {
+      "sha256_congelado": "79d31f901ef892e0a7710001efca7e9b916bde32f94b487f4fc86a1e3d9ed47f",
+      "huella_sin_docstrings": "e873d17088e69ff3a5859f6bddb4eb5ef66e0786a56b8e137edc2c62d72f422f"
+    },
+    "scripts/validate_pilot_review.py": {
+      "sha256_congelado": "ad2010359f67aa3ecb7983f9e1250e7d9b3d42101a7fceec2783fdc5b850f436",
+      "huella_sin_docstrings": "fc8ad205414a0d5802b9405953adcd9843a4f9dc2482032ab13d4489828f1955"
+    },
+    "src/analysis/__init__.py": {
+      "sha256_congelado": "140cbdc0441d860b4b82933596a79c4d5a6663f007a48ccbfdc3cd3c3b6b6de0",
+      "huella_sin_docstrings": "ee6d9b9f7137a5e02f3a932549c0b41f0347a1849c4e3bf6362fb4c7241f6d32"
+    },
+    "src/analysis/data.py": {
+      "sha256_congelado": "892fa20b940f370d5014c6afe5b6fb86860a51863807df231ff2c06757a27470",
+      "huella_sin_docstrings": "571d5bfc52e282f2f96ee2429ac148d038bc7137b575238616808411a7b3db85"
+    },
+    "src/analysis/plan.py": {
+      "sha256_congelado": "0250d331c9937d2221e01208c84114feb1713ec1930770537b3489fe08b525f5",
+      "huella_sin_docstrings": "9061d5c495dada7e4cd94b95f52b86ef318f32750330a542114558b56804dc13"
+    },
+    "src/analysis/power.py": {
+      "sha256_congelado": "907908f589da2ff79f6b81eb602a46eb52f8cabe6e4a46bd786593d42e3c2af1",
+      "huella_sin_docstrings": "9a0a016b7ba7284acecbf8ca47959d734d3e0ea5e9338c26de8c586656240116"
+    },
+    "src/analysis/simulate.py": {
+      "sha256_congelado": "bba3229c728e312fe94472148a387fe7fc558b89edb02ded49daad3ae45fdc8f",
+      "huella_sin_docstrings": "8ac4b31a886f57b7c6121ce97ecf2193b05be1040d4ca572b50bc52da949401f"
+    },
+    "src/analysis/stats.py": {
+      "sha256_congelado": "8c1f4ad1439310a8d8f46a585a3788f82f8abeaab044c7cd18cfce1652a0f25f",
+      "huella_sin_docstrings": "954a895c31f320de6fb0956f7e3d2edddf2395af342f41bb744f37fc9af186aa"
+    },
+    "src/evaluation/__init__.py": {
+      "sha256_congelado": "16e0a44f7e924832210afcae7182d696a59218e78acba22385229147f7a0cb08",
+      "huella_sin_docstrings": "32015bed655d0d3d26a97f55ae55bdfcd54ae047bcc05d17526c6835d7293b44"
+    },
+    "src/evaluation/core.py": {
+      "sha256_congelado": "ed904c41dcc51a20802f29a9df5dc4546f5069cee46e30bb58323e14138dae65",
+      "huella_sin_docstrings": "6aee84700194ac16b43e5b3d4c1b980625196a199cb477f7b148fb10ea53edee"
+    },
+    "src/evaluation/worker.py": {
+      "sha256_congelado": "51820e7cae68b04b6926a0d7f765e3f1b65251909ddc69570fd89fedefc11c1a",
+      "huella_sin_docstrings": "ef7cb35202a57cc3214d820ef55f6ccbdb5f1d4190f02f65c0726ea3b7d82a17"
+    },
+    "src/inference/__init__.py": {
+      "sha256_congelado": "61d1538481d7f838098b1f95ad242d44ecbc98ce4c70af429c0866f86ca102e2",
+      "huella_sin_docstrings": "7d4d634173321540bab1753717299e16d483d44dd41bf484eab7e72c34a26717"
+    },
+    "src/inference/engine.py": {
+      "sha256_congelado": "cb2f1d1d7dfcc54dc2c7d94ca6a58235c61d8e77ced12ccb774bc78917340003",
+      "huella_sin_docstrings": "085b95860a0297d09bf90ecb9c56f749ab01d9ecb5d3bffe706b9f148a0fc76b"
+    },
+    "src/inference/runtime.py": {
+      "sha256_congelado": "e175651c69bcaf3c92ec3cab3c43ef23ae5b5d4e33345673503f0dd6873ec458",
+      "huella_sin_docstrings": "15c0b08b2f4311a42c1a0aad54e1a286d5961035a8881856924414cf310cd0c6"
+    },
+    "src/segmentation/__init__.py": {
+      "sha256_congelado": "7617329a0ffbda7aaf78b3a9313eb0c89d01ce8f23c6c0e9a7a4028404099adf",
+      "huella_sin_docstrings": "7921c7f7a06a20afb88a480051fc693f367261501be4d6a4e9415662eed0712e"
+    },
+    "src/segmentation/core.py": {
+      "sha256_congelado": "a6a2c23f5bb0f7ec4d611ba6bfd1a100ecb670d1910ad391cdf32da85540737e",
+      "huella_sin_docstrings": "002f2c7da644644083159803ac15bb761e4684c6b32835ebcbea0ba1c28f6a7a"
+    },
+    "src/segmentation/metrics.py": {
+      "sha256_congelado": "83dd949a6ef4efb3aceed34223a5a289e90d11578c3d5afcb8a334b5ee6054bd",
+      "huella_sin_docstrings": "7677e95984898450ed43afc4cc89672df24ecf73c2ee66ee2049a94c472dbf31"
+    },
+    "src/study/__init__.py": {
+      "sha256_congelado": "358b08dc531f9554907720129bbe4ea786c6285f1fb4ed28bf6b1a7bea0767be",
+      "huella_sin_docstrings": "bd686936a5f4f04cc016992e9e66c1ddc16949d65859352d99ea37d19afec386"
+    },
+    "src/study/drafting.py": {
+      "sha256_congelado": "c14dda8631579f71009c187d8870710ef75b69548b63ee1277a3a27ecb8c42e7",
+      "huella_sin_docstrings": "769d1046446c46ac2e648fd98a7d869963bf74f84cc8735b7c0e68df71bd8bd5"
+    },
+    "src/study/prepare.py": {
+      "sha256_congelado": "a95d51f5faa40020b78327ec88289ba71a931dacc40124eae50b2e5721abda40",
+      "huella_sin_docstrings": "bd02630d4df9ef55217f611974cdb8bd0d0d31de4ed1c72efb164f6856c69b92"
+    },
+    "src/study/protocol.py": {
+      "sha256_congelado": "3e821e0f7559733565a56a5c5c1fbaf6fbf124f354fb92a89ead7c03c966c871",
+      "huella_sin_docstrings": "a0a13f29bce5a022c8bfead61210133b8aa78cfad03fb6d2a56a4e0a36bb89aa"
+    },
+    "src/study/reviews.py": {
+      "sha256_congelado": "53218705da2e43b2f2679ef597132dfb7b3422f421739df2bc04464649424272",
+      "huella_sin_docstrings": "1ba2bace65442704b365071c947f31348cc74eb9380e504e479aa8312af411f2"
+    },
+    "src/study/sampling.py": {
+      "sha256_congelado": "872013599b17a23855234cbd95126586c9eb9862a8f6d1ec551d0b3edc3d51d5",
+      "huella_sin_docstrings": "e1a087ca6955ea5f04e8404821bd4c2bce4c6eb6531a9d22bc9ab522ea6aa526"
+    },
+    "src/study/sources.py": {
+      "sha256_congelado": "ed6ae4ad19ca52e97e9c77c36d05f48536e20fa189a75b65fe32b07412664943",
+      "huella_sin_docstrings": "344fb1a0d5256f2278731e7260fcfd1cdab5dda9706cc9dabf044266032bb551"
+    },
+    "src/transformations/__init__.py": {
+      "sha256_congelado": "4e0b4e3249a537b2af2acc6598d533a2e8bcfc134cd9f8e0e9a54e5d02aa86f1",
+      "huella_sin_docstrings": "ed6d94c236a4bc96c6e340d022c664f09f90de8271a512288fc8bde835f32eb4"
+    },
+    "src/transformations/core.py": {
+      "sha256_congelado": "7be25933dcfd8ff5cb17609d3028e7c4e4b26efaf3f6359986e205f339e39425",
+      "huella_sin_docstrings": "e899eb5e7df6b9edf56820198ca9f04c46af1445a7985981ef4af6186902f88a"
+    },
+    "src/transformations/w_matched.py": {
+      "sha256_congelado": "15f07b83a677833f940c7eb5eccc068e1e64d908f9c2f8911d5db6978d11fe62",
+      "huella_sin_docstrings": "63110ddce05743638593ff2bec9efec01ac34c8005716f8b95ee6fb4ce7b6941"
+    }
+  }
+}

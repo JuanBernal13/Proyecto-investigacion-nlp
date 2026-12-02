@@ -33,6 +33,16 @@ def reference_ok(problem: dict[str, Any], evaluation_config: dict[str, Any]) -> 
 
 
 def references(problems: Sequence[dict[str, Any]], evaluation_config: dict[str, Any], workers: int = 8) -> dict[str, bool]:
+    """Comprueba en paralelo que la referencia de cada problema es verificable por el evaluador.
+
+    Args:
+        problems: Problemas con ``id``, ``dataset``, ``answer`` y ``solution``.
+        evaluation_config: Configuración del evaluador.
+        workers: Número de hilos.
+
+    Returns:
+        Diccionario ``id`` -> resultado de ``reference_ok``.
+    """
     with ThreadPoolExecutor(max_workers=workers) as pool:  # MATH lanza un proceso verificador por respuesta
         return dict(zip((p['id'] for p in problems), pool.map(lambda p: reference_ok(p, evaluation_config), problems)))
 
@@ -65,6 +75,28 @@ def problem_records(problem: dict[str, Any], review: dict[str, Any], run_id: str
 def build_sets(problems: dict[str, dict[str, Any]], reviews: dict[str, dict[str, Any]], samples: dict[str, list[str]],
                reference_valid: dict[str, bool], deltas: Callable[[str, str], list[int]], run_id: str,
                allow_drafts: bool) -> tuple[dict[str, tuple[list[dict[str, Any]], list[dict[str, Any]]]], dict[str, Any]]:
+    """Construye los conjuntos de condiciones A y B a partir de las muestras y las revisiones.
+
+    Excluye problemas rechazados por la revisión, con referencia no verificable o, en el conjunto B, sin
+    entero aprobado cuya segmentación cambie con S_R2L. Los problemas se transforman una sola vez aunque
+    estén en ambas muestras.
+
+    Args:
+        problems: Problemas por ``id``.
+        reviews: Revisiones humanas (o borradores) por ``id``.
+        samples: Ids de cada muestra, por nombre de conjunto (``A``, ``B``).
+        reference_valid: Resultado de ``references`` por ``id``.
+        deltas: Función ``(original, texto de B)`` -> lista de diferencias de tokens, usada para emparejar W con B.
+        run_id: Identificador de la ejecución.
+        allow_drafts: Si es True, admite revisiones no completadas (solo para ensayos).
+
+    Returns:
+        Tupla ``(sets, summary)``: por conjunto, sus filas de entrada y de auditoría; y un resumen con
+        problemas, aplicabilidad por condición, exclusiones y borradores usados.
+
+    Raises:
+        ValueError: Si falta la revisión de un problema, o está pendiente y ``allow_drafts`` es False.
+    """
     excluded: dict[str, dict[str, str]] = {'A': {}, 'B': {}}
     sets: dict[str, tuple[list[dict[str, Any]], list[dict[str, Any]]]] = {}
     cache: dict[str, tuple[list[dict[str, Any]], list[dict[str, Any]]]] = {}

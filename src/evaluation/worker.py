@@ -10,6 +10,21 @@ from src.evaluation.core import ExtractionError, indeterminate, numeric_value, u
 
 
 def parse_math(text: str) -> Any:
+    """Convierte una respuesta matemática en un objeto sympy exacto, sin eval.
+
+    Intenta primero leerla como número racional; si no, valida los comandos LaTeX permitidos y usa el parser LaTeX
+    exigiendo que consuma toda la entrada.
+
+    Args:
+        text: Respuesta o referencia en texto.
+
+    Returns:
+        Un ``sympy.Rational`` o el objeto simbólico devuelto por el parser.
+
+    Raises:
+        ExtractionError: Si hay comandos o sintaxis no soportados, una tupla o intervalo ambiguo, entrada sin
+            consumir por el parser o un resultado con decimales inexactos.
+    """
     import sympy as sp
     from latex2sympy2_extended import latex2sympy
     from latex2sympy2_extended.latex2sympy2 import ConversionConfig, _Latex2Sympy
@@ -32,6 +47,14 @@ def parse_math(text: str) -> Any:
         raise ExtractionError('ambiguous_tuple_or_interval')
     # Decimales se convierten antes del parser para evitar redondeo a Float.
     def exact_decimal(match: re.Match[str]) -> str:
+        """Sustituye un decimal por la fracción exacta equivalente en LaTeX.
+
+        Args:
+            match: Coincidencia de un número decimal.
+
+        Returns:
+            Cadena ``\\frac{numerador}{denominador}``.
+        """
         number = numeric_value(match[0])
         return rf'\frac{{{number.numerator}}}{{{number.denominator}}}'
     value = re.sub(r'(?<![\d.])(?:\d+\.\d+|\.\d+)(?![\d.])', exact_decimal, value)
@@ -49,9 +72,27 @@ def parse_math(text: str) -> Any:
 
 
 def compare_objects(gold: Any, prediction: Any) -> dict[str, Any]:
+    """Compara exactamente dos objetos matemáticos de sympy.
+
+    Args:
+        gold: Objeto de la referencia.
+        prediction: Objeto de la predicción.
+
+    Returns:
+        Diccionario con ``classification`` (``correct``, ``incorrect`` o ``indeterminate``) y ``reason``.
+    """
     import sympy as sp
 
     def verdict(equal: bool, reason: str) -> dict[str, Any]:
+        """Construye un veredicto determinado.
+
+        Args:
+            equal: Si los objetos son iguales.
+            reason: Motivo del veredicto.
+
+        Returns:
+            Diccionario con ``classification`` igual a ``correct`` o ``incorrect`` y ``reason``.
+        """
         return {'classification': 'correct' if equal else 'incorrect', 'reason': reason}
 
     if isinstance(gold, sp.Set) or isinstance(prediction, sp.Set):
@@ -81,6 +122,10 @@ def compare_objects(gold: Any, prediction: Any) -> dict[str, Any]:
 
 
 def main() -> None:
+    """Lee ``{gold, prediction}`` en JSON por stdin, los compara e imprime el veredicto en JSON por stdout.
+
+    Cualquier excepción se convierte en un resultado ``indeterminate``; el proceso no propaga errores.
+    """
     try:
         payload = json.load(sys.stdin)
         try:

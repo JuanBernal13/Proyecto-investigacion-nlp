@@ -21,6 +21,13 @@ from src.study.sources import sha256  # noqa: E402
 
 
 def main() -> int:
+    """Descarga las fuentes de prueba que falten y verifica el SHA-256 de todas las de ``configs/study.json``.
+
+    Una descarga solo se instala si su hash coincide con el configurado; con ``--check`` solo verifica.
+
+    Returns:
+        Código de salida del proceso: 0 si todas las fuentes están presentes con hash correcto, 1 en caso contrario.
+    """
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--check', action='store_true')
     args = parser.parse_args()

@@ -29,10 +29,26 @@ from src.transformations.core import require  # noqa: E402
 
 
 def load_json(path: Path) -> dict[str, Any]:
+    """Lee un archivo JSON en UTF-8.
+
+    Args:
+        path: Ruta del archivo.
+
+    Returns:
+        El objeto JSON decodificado.
+    """
     return json.loads(path.read_text(encoding='utf-8'))
 
 
 def read_jsonl(path: Path) -> list[dict[str, Any]]:
+    """Lee un archivo JSON Lines ignorando las líneas en blanco.
+
+    Args:
+        path: Ruta del archivo.
+
+    Returns:
+        Lista de registros, uno por línea no vacía.
+    """
     with path.open(encoding='utf-8') as stream:
         return [json.loads(line) for line in stream if line.strip()]
 
@@ -48,7 +64,13 @@ def save(path: Path, rows: list[dict[str, Any]]) -> None:
 
 
 class Context:
+    """Configuración, asignaciones y fuentes de problemas compartidas por los subcomandos."""
     def __init__(self, root: Path) -> None:
+        """Carga la configuración del estudio, la política de revisión y las asignaciones de muestra.
+
+        Args:
+            root: Raíz del repositorio.
+        """
         self.root = root
         self.study = load_json(root / 'configs/study.json')
         self.policy = load_json(root / 'configs/study_review_policy.json')
@@ -60,20 +82,56 @@ class Context:
 
     @property
     def problems(self) -> dict[str, dict[str, Any]]:
+        """Problemas de todas las fuentes indexados por id, cargados la primera vez que se piden.
+
+        Returns:
+            Diccionario de id a registro del problema.
+        """
         if self._problems is None:
             pools = load_all(self.root, self.study['sources'])
             self._problems = {r['id']: r for rows in pools.values() for r in rows}
         return self._problems
 
     def load_reviews(self, path: Path) -> list[dict[str, Any]]:
+        """Lee un archivo de revisiones y restituye el texto de los enunciados.
+
+        Args:
+            path: Archivo ``.jsonl`` de un revisor.
+
+        Returns:
+            Lista de revisiones completas (hidratadas con el enunciado).
+        """
         return [hydrate(r, self.problems[r['id']]['problem']) for r in read_jsonl(path)]
 
     def path(self, reviewer: str) -> Path:
+        """Devuelve la ruta del archivo de revisiones de un revisor.
+
+        Args:
+            reviewer: Identificador del revisor; debe figurar en la política.
+
+        Returns:
+            Ruta ``<reviews_dir>/<reviewer>.jsonl``.
+
+        Raises:
+            ValueError: Si el revisor no está en la política.
+        """
         require(reviewer in self.policy['reviewers'], f'Revisor desconocido: {reviewer}')
         return self.reviews_dir / f'{reviewer}.jsonl'
 
 
 def cmd_draft(ctx: Context, reviewer: str) -> dict[str, Any]:
+    """Crea el archivo de borradores de un revisor con los problemas que tiene asignados.
+
+    Args:
+        ctx: Contexto con configuración y problemas.
+        reviewer: Identificador del revisor.
+
+    Returns:
+        Estado ``drafted``, revisor, número de problemas y ruta del archivo.
+
+    Raises:
+        ValueError: Si el revisor es desconocido o su archivo ya existe.
+    """
     path = ctx.path(reviewer)
     require(not path.exists(), f'{path} ya existe: no se sobrescriben revisiones')
     pilot = {r['id']: r for r in read_jsonl(ctx.root / 'data/processed/pilot_40_review_v1.jsonl')}
@@ -84,6 +142,20 @@ def cmd_draft(ctx: Context, reviewer: str) -> dict[str, Any]:
 
 
 def cmd_review(ctx: Context, reviewer: str, read=input, write=print) -> dict[str, Any]:
+    """Ejecuta la revisión interactiva de los problemas pendientes, guardando tras cada aceptación.
+
+    Args:
+        ctx: Contexto con configuración y problemas.
+        reviewer: Identificador del revisor.
+        read: Función que lee un comando del usuario a partir de un indicador (por defecto ``input``).
+        write: Función que muestra texto al usuario (por defecto ``print``).
+
+    Returns:
+        Estado ``saved``, revisor, problemas completados ahora y pendientes restantes.
+
+    Raises:
+        ValueError: Si el revisor es desconocido.
+    """
     path = ctx.path(reviewer)
     rows = ctx.load_reviews(path)
     pending = [i for i, r in enumerate(rows) if r['human_review_status'] != 'completed']
@@ -127,6 +199,14 @@ def cmd_review(ctx: Context, reviewer: str, read=input, write=print) -> dict[str
 
 
 def cmd_status(ctx: Context) -> dict[str, Any]:
+    """Resume el progreso de revisión de cada revisor.
+
+    Args:
+        ctx: Contexto con configuración y problemas.
+
+    Returns:
+        Por revisor, el recuento por estado de revisión y de rechazados, o un aviso si no tiene borradores.
+    """
     out = {}
     for reviewer in ctx.policy['reviewers']:
         path = ctx.path(reviewer)
@@ -140,6 +220,18 @@ def cmd_status(ctx: Context) -> dict[str, Any]:
 
 
 def cmd_validate(ctx: Context, require_complete: bool) -> dict[str, Any]:
+    """Valida las revisiones completadas de todos los revisores.
+
+    Args:
+        ctx: Contexto con configuración y problemas.
+        require_complete: Si es verdadero, exige además que no haya pendientes ni borradores sin crear.
+
+    Returns:
+        Estado ``valid`` o ``invalid``, recuentos de completadas, pendientes y borradores ausentes, y hasta 50 errores.
+
+    Raises:
+        ValueError: Si un problema aparece revisado por más de un revisor o hay un revisor desconocido.
+    """
     errors, completed, pending = [], 0, 0
     seen: set[str] = set()
     for reviewer in ctx.policy['reviewers']:
@@ -163,6 +255,11 @@ def cmd_validate(ctx: Context, require_complete: bool) -> dict[str, Any]:
 
 
 def main() -> int:
+    """Punto de entrada de la línea de comandos con los subcomandos ``draft``, ``review``, ``status`` y ``validate``.
+
+    Returns:
+        0 si termina bien; 1 si falla, si es interrumpido o si la validación da ``invalid``.
+    """
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = parser.add_subparsers(dest='command', required=True)
     for name in ('draft', 'review'):

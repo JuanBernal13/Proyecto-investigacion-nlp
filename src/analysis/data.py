@@ -26,6 +26,19 @@ COLUMNS = ['model', 'family', 'problem', 'dataset', 'origin', 'condition', 'appl
 
 
 def _read_run(path: Path, table: str) -> tuple[dict[str, Any], list[tuple[str, str]]]:
+    """Lee en solo lectura una base SQLite de ejecución y devuelve su metadato y sus filas.
+
+    Args:
+        path: Ruta de la base SQLite.
+        table: ``evaluations`` (se lee la columna ``result``) o ``tasks`` (se lee la columna ``payload``).
+
+    Returns:
+        Tupla con el diccionario de la tabla ``run`` (valores decodificados de JSON) y la lista de pares
+        ``(variant_id, contenido JSON sin decodificar)`` en orden de inserción.
+
+    Raises:
+        ValueError: Si ``path`` no es un archivo existente.
+    """
     require(path.is_file(), f'No existe {path}')
     connection = sqlite3.connect(path.resolve().as_uri() + '?mode=ro', uri=True)
     try:
@@ -45,6 +58,22 @@ def origin_of(problem: str) -> str:
 
 
 def records(evaluations: Iterable[dict[str, Any]], model: str, family: str) -> list[dict[str, Any]]:
+    """Convierte evaluaciones de un modelo en filas de la tabla de análisis, con las codificaciones del resultado.
+
+    Args:
+        evaluations: Resultados de evaluación ya decodificados (``id``, ``dataset``, ``condition``, ``applicable``,
+            ``source_status``, ``classification`` y opcionalmente ``extraction`` y ``reached_token_limit``).
+        model: Identificador del modelo evaluado.
+        family: Familia de tokenizador del modelo (``chunked`` o ``digit``).
+
+    Returns:
+        Una fila por evaluación con las columnas de ``COLUMNS``. ``y_strict``, ``y_excl`` e ``y_v13`` son NaN si
+        la variante no es aplicable o no tiene generación.
+
+    Raises:
+        ValueError: Si una clasificación no es ``correct``, ``incorrect`` ni ``indeterminate``, o si el
+            identificador del problema no tiene un split reconocible.
+    """
     out = []
     for row in evaluations:
         applicable = bool(row['applicable'])
