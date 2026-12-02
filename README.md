@@ -12,7 +12,7 @@ Investigación sobre cómo la presentación de problemas matemáticos, su tokeni
 |---|---|
 | Notebook ejecutado | [`notebooks/segmentacion_numerica.ipynb`](notebooks/segmentacion_numerica.ipynb) |
 | Artículo (PDF, plantilla ACM) | `informe/informe.pdf`; fuente LaTeX en `docs/informe_fuente/` |
-| Paquete de datos (.zip) | **[ENLACE PENDIENTE: Google Drive, acceso público o compartido con el profesor]** |
+| Paquete de datos (.zip) | Incluido en el paquete de entrega, carpeta `01_Codigo_y_datos/Datos/` (tres `.tgz` con `SHA256SUMS.txt`, y ya descomprimido en `experiments/v2/` y `results/study/v2/`) |
 | Video de la presentación (YouTube) | [youtu.be/HqVsXB2IdTE](https://youtu.be/HqVsXB2IdTE) |
 | Diapositivas (PDF) | [`informe/diapositivas.pdf`](informe/diapositivas.pdf); editable en [Google Slides](https://docs.google.com/presentation/d/1XpzxDeAenxwElqIWXtWE2zNZDeBnt-5zWrStbXcxLAQ/edit) |
 

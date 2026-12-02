@@ -13,3 +13,8 @@ results/study/
 data/study/prepared/dryrun*
 .ipynb_checkpoints/
 .DS_Store
+# Paquete de datos y archivos grandes: se entregan por enlace (GitHub rechaza archivos > 100 MB).
+datos_segmentacion_numerica.zip
+*.zip
+*.7z
+*.tar.gz
